@@ -38,6 +38,7 @@ KEY_COLUMNS = {
     "platform_clickstream": ["event_id"],
     "legacy_orders": ["order_id", "line_no"],
     "platform_orders": ["order_id", "line_no"],
+    "products": ["product_id"],
 }
 
 TIMESTAMP_COLUMNS = {
@@ -122,6 +123,7 @@ def report(logger, message=""):
 
 
 def existing_columns(df: DataFrame, requested_columns: list[str]):
+    """Return requested columns that exist in a DataFrame."""
     return [
         column
         for column in requested_columns
@@ -304,6 +306,7 @@ def profile_numeric_values(
             F.sum(
                 F.when(
                     F.col(column_name).isNotNull()
+                    & (F.trim(F.col(column_name)) != "")
                     & numeric.isNull(),
                     1,
                 ).otherwise(0)
@@ -324,7 +327,7 @@ def profile_numeric_values(
         if column_name in string_numeric_columns:
             report(
                 logger,
-                f"  - Non-null values not parsed as numbers: "
+                "  - Non-blank values not parsed as numbers: "
                 f"{result[f'{column_name}_unparseable'] or 0:,}",
             )
 
@@ -352,18 +355,18 @@ def profile_repeated_keys(
         .filter(F.col("record_count") > 1)
     )
 
-    repeated_groups = repeated.count()
+    # Calculate both totals in one aggregation.
+    repeated_summary = repeated.agg(
+        F.count(F.lit(1)).alias("groups"),
+        F.sum("record_count").alias("rows"),
+    ).first()
+
+    repeated_groups = repeated_summary["groups"] or 0
+    rows_in_groups = repeated_summary["rows"] or 0
 
     report(
         logger,
         f"- Repeated key groups: {repeated_groups:,}",
-    )
-
-    rows_in_groups = (
-        repeated.agg(
-            F.sum("record_count").alias("total")
-        ).first()["total"]
-        or 0
     )
 
     report(
@@ -403,12 +406,34 @@ def profile_repeated_keys(
     if not payload_columns:
         return
 
-    repeated_records = (
-        df.join(
-            repeated.select(*keys),
-            on=keys,
+    # Use null-safe equality so repeated groups with null key
+    # values are not lost during the join.
+    source = df.alias("source")
+    repeated_keys = repeated.select(*keys).alias("repeated_keys")
+
+    join_condition = None
+
+    for key in keys:
+        condition = F.col(f"source.{key}").eqNullSafe(
+            F.col(f"repeated_keys.{key}")
+        )
+
+        if join_condition is None:
+            join_condition = condition
+        else:
+            join_condition = join_condition & condition
+
+    repeated_rows = (
+        source.join(
+            repeated_keys,
+            on=join_condition,
             how="inner",
         )
+        .select("source.*")
+    )
+
+    repeated_records = (
+        repeated_rows
         .select(*keys, *payload_columns)
         .dropDuplicates()
     )
@@ -512,6 +537,136 @@ def profile_monthly_counts(
         report(
             logger,
             f"- {row['month']}: {row['count']:,}",
+        )
+
+
+def profile_clickstream_partitions(
+    df: DataFrame,
+    name: str,
+    logger,
+):
+    """Compare clickstream event dates with their arrival partitions."""
+
+    if "source_file" not in df.columns or "event_ts" not in df.columns:
+        return
+
+    if name == "legacy_clickstream":
+        partition_value = F.concat(
+            F.regexp_extract(
+                "source_file",
+                r"year=(\d{4})/month=(\d{2})",
+                1,
+            ),
+            F.lit("-"),
+            F.regexp_extract(
+                "source_file",
+                r"year=(\d{4})/month=(\d{2})",
+                2,
+            ),
+        )
+
+        event_value = F.date_format(
+            F.col("event_ts"),
+            "yyyy-MM",
+        )
+
+        comparison = "month"
+
+    elif name == "platform_clickstream":
+        partition_value = F.regexp_extract(
+            "source_file",
+            r"ingest_date=(\d{4}-\d{2}-\d{2})",
+            1,
+        )
+
+        event_value = F.date_format(
+            F.col("event_ts"),
+            "yyyy-MM-dd",
+        )
+
+        comparison = "date"
+
+    else:
+        return
+
+    report(
+        logger,
+        f"\n## {name}: partition and event-time comparison",
+    )
+
+    partitioned = (
+        df.withColumn(
+            "partition_value",
+            partition_value,
+        )
+        .withColumn(
+            "event_value",
+            event_value,
+        )
+    )
+
+    summary = partitioned.agg(
+        F.count(F.lit(1)).alias("total_rows"),
+        F.sum(
+            F.when(
+                F.col("partition_value") == "",
+                1,
+            ).otherwise(0)
+        ).alias("unrecognised_partition_rows"),
+        F.sum(
+            F.when(
+                F.col("event_ts").isNull(),
+                1,
+            ).otherwise(0)
+        ).alias("missing_event_timestamps"),
+        F.sum(
+            F.when(
+                (F.col("partition_value") != "")
+                & F.col("event_ts").isNotNull()
+                & (F.col("partition_value") != F.col("event_value")),
+                1,
+            ).otherwise(0)
+        ).alias("partition_event_mismatches"),
+    ).first()
+
+    report(
+        logger,
+        f"- Total rows: {summary['total_rows']:,}",
+    )
+
+    report(
+        logger,
+        "- Rows without a recognised partition value: "
+        f"{summary['unrecognised_partition_rows'] or 0:,}",
+    )
+
+    report(
+        logger,
+        "- Rows with missing event timestamps: "
+        f"{summary['missing_event_timestamps'] or 0:,}",
+    )
+
+    report(
+        logger,
+        f"- Rows where partition {comparison} differs from "
+        f"event {comparison}: "
+        f"{summary['partition_event_mismatches'] or 0:,}",
+    )
+
+    report(logger, "- Rows by source partition:")
+
+    partition_counts = (
+        partitioned
+        .filter(F.col("partition_value") != "")
+        .groupBy("partition_value")
+        .count()
+        .orderBy("partition_value")
+    )
+
+    for row in partition_counts.collect():
+        report(
+            logger,
+            f"  - {row['partition_value']}: {row['count']:,}",
         )
 
 
@@ -636,6 +791,7 @@ def profile_relationships(
     if products is not None:
         product_ids = (
             products.select("product_id")
+            .filter(F.col("product_id").isNotNull())
             .dropDuplicates()
         )
 
@@ -806,6 +962,12 @@ def main():
                         logger,
                     )
 
+                    profile_clickstream_partitions(
+                        df,
+                        name,
+                        logger,
+                    )
+
                 if name in [
                     "legacy_orders",
                     "platform_orders",
@@ -856,8 +1018,19 @@ def main():
 
             report(
                 logger,
+                "- Repeated-key comparisons use null-safe key matching.",
+            )
+
+            report(
+                logger,
                 "- Different business payloads sharing a key need "
                 "source/version investigation before choosing a record.",
+            )
+
+            report(
+                logger,
+                "- Clickstream partition dates represent source-file "
+                "partitioning; they are not automatically event dates.",
             )
 
             report(

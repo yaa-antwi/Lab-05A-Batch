@@ -1,14 +1,17 @@
 
 #!/usr/bin/env python3
-"""Job 02: Deep investigation of Job 01 findings. Read-only."""
+"""Job 02: Investigate Job 01 findings. Read-only."""
 
 import sys
+import time
 import traceback
+from contextlib import contextmanager
 from pathlib import Path
 
 WORK_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK_DIR))
 
+from pyspark import StorageLevel
 from pyspark.sql import functions as F
 
 from common import config
@@ -17,12 +20,24 @@ from common.source_readers import read_all_sources
 from common.spark_session import build_spark_session, stop_spark_session
 
 
-def show(logger, title, dataframe, limit=20):
-    """Log a result count and a limited sample."""
-    logger.info(f"\n--- {title} ---")
+@contextmanager
+def timed_section(logger, name):
+    """Log the elapsed time for an investigation."""
+    started = time.perf_counter()
+    logger.info(f"START: {name}")
 
-    total = dataframe.count()
-    logger.info(f"Total records: {total:,}")
+    try:
+        yield
+    finally:
+        elapsed = time.perf_counter() - started
+        logger.info(
+            f"END: {name}; DURATION_SECONDS={elapsed:.1f}"
+        )
+
+
+def log_sample(logger, title, dataframe, limit=10):
+    """Log a limited sample without counting the full dataset."""
+    logger.info(f"\n--- {title}; sample up to {limit} ---")
 
     rows = dataframe.limit(limit).collect()
 
@@ -34,383 +49,621 @@ def show(logger, title, dataframe, limit=20):
         logger.info(str(row.asDict(recursive=True)))
 
 
-def unique_records(dataframe, keys):
-    """Return records whose key occurs exactly once."""
-    if isinstance(keys, str):
-        keys = [keys]
+def log_summary(logger, title, dataframe):
+    """Execute and log a small summary result."""
+    logger.info(f"\n--- {title} ---")
 
-    unique_keys = (
-        dataframe.groupBy(*keys)
-        .count()
-        .filter(F.col("count") == 1)
-        .select(*keys)
+    for row in dataframe.collect():
+        logger.info(str(row.asDict(recursive=True)))
+
+
+def key_groups(dataframe, keys, payload_columns):
+    """Group by keys and retain one payload for each key."""
+    return dataframe.groupBy(*keys).agg(
+        F.count("*").alias("_rows"),
+        *[
+            F.first(F.col(column), ignorenulls=False).alias(column)
+            for column in payload_columns
+        ],
     )
 
-    return dataframe.join(unique_keys, keys, "inner")
+
+def unique_key_rows(grouped, keys):
+    """Keep complete keys that occur exactly once."""
+    complete_key = F.lit(True)
+
+    for key in keys:
+        complete_key = complete_key & F.col(key).isNotNull()
+
+    return grouped.filter(
+        (F.col("_rows") == 1) & complete_key
+    ).drop("_rows")
 
 
-def duplicate_keys(dataframe, keys):
-    """Return keys occurring more than once."""
-    return (
-        dataframe.groupBy(*keys)
-        .count()
-        .filter(F.col("count") > 1)
+def log_key_group_summary(logger, title, grouped):
+    """Report key groups, repeated groups and excess rows."""
+    log_summary(
+        logger,
+        title,
+        grouped.agg(
+            F.sum("_rows").alias("source_rows"),
+            F.count("*").alias("distinct_key_groups"),
+            F.sum(
+                F.when(F.col("_rows") > 1, 1).otherwise(0)
+            ).alias("repeated_key_groups"),
+            F.sum(
+                F.when(
+                    F.col("_rows") > 1,
+                    F.col("_rows") - 1,
+                ).otherwise(0)
+            ).alias("excess_rows"),
+            F.max("_rows").alias("maximum_rows_per_key"),
+        ),
+    )
+
+
+def log_key_coverage(logger, title, grouped, keys):
+    """Report rows with incomplete and complete keys."""
+    incomplete = F.lit(False)
+
+    for key in keys:
+        incomplete = incomplete | F.col(key).isNull()
+
+    log_summary(
+        logger,
+        title,
+        grouped.agg(
+            F.sum(
+                F.when(incomplete, F.col("_rows")).otherwise(0)
+            ).alias("rows_with_incomplete_keys"),
+            F.sum(
+                F.when(~incomplete, F.col("_rows")).otherwise(0)
+            ).alias("rows_with_complete_keys"),
+        ),
     )
 
 
 def investigate_resends(logger, events):
     logger.info("\n========== RESEND INVESTIGATION ==========")
 
-    resend = events.filter(
-        F.col("source_file").contains("resend")
-    )
+    resend_condition = F.col("source_file").contains("resend")
 
-    original = events.filter(
-        ~F.col("source_file").contains("resend")
-    )
+    resend = events.filter(resend_condition)
 
-    fields = [
-        "session_id", "customer_id", "product_id", "event_type",
-        "event_ts", "price_pesewas", "device", "city",
-        "referrer", "order_id", "app_version",
+    payload = [
+        "session_id",
+        "customer_id",
+        "product_id",
+        "event_type",
+        "event_ts",
+        "price_pesewas",
+        "device",
+        "city",
+        "referrer",
+        "order_id",
+        "app_version",
     ]
 
-    keys = ["event_id"]
+    resend_groups = None
+    original_groups = None
 
-    show(
-        logger,
-        "Duplicate event IDs in original clickstream",
-        duplicate_keys(original, keys),
-    )
+    try:
+        # The resend file is much smaller than the complete event history.
+        resend_groups = key_groups(
+            resend,
+            ["event_id"],
+            payload,
+        ).persist(StorageLevel.DISK_ONLY)
 
-    show(
-        logger,
-        "Duplicate event IDs in resend files",
-        duplicate_keys(resend, keys),
-    )
+        log_key_group_summary(
+            logger,
+            "Resend event key summary",
+            resend_groups,
+        )
 
-    original_unique = unique_records(original, keys).alias("o")
-    resend_unique = unique_records(resend, keys).alias("r")
+        # Only retrieve original events whose IDs occur in the resend.
+        resend_ids = resend_groups.select("event_id")
 
-    original_only = original_unique.join(
-        resend_unique,
-        "event_id",
-        "left_anti",
-    )
+        original_matches = (
+            events.filter(~resend_condition)
+            .join(resend_ids, "event_id", "left_semi")
+        )
 
-    resend_only = resend_unique.join(
-        original_unique,
-        "event_id",
-        "left_anti",
-    )
+        original_groups = key_groups(
+            original_matches,
+            ["event_id"],
+            payload,
+        ).persist(StorageLevel.DISK_ONLY)
 
-    show(logger, "Original events without a resend match", original_only)
-    show(logger, "Resend events without an original match", resend_only)
+        log_key_group_summary(
+            logger,
+            "Original records matching resend IDs",
+            original_groups,
+        )
 
-    comparison = original_unique.join(
-        resend_unique,
-        "event_id",
-        "inner",
-    )
+        resend_unique = unique_key_rows(
+            resend_groups,
+            ["event_id"],
+        )
 
-    differences = [
-        F.count(
-            F.when(
-                ~F.col(f"o.{field}").eqNullSafe(F.col(f"r.{field}")),
-                1,
+        original_unique = unique_key_rows(
+            original_groups,
+            ["event_id"],
+        )
+
+        unmatched_resend = resend_unique.join(
+            original_unique.select("event_id"),
+            "event_id",
+            "left_anti",
+        )
+
+        comparison = (
+            original_unique.alias("l")
+            .join(
+                resend_unique.alias("r"),
+                "event_id",
+                "inner",
             )
-        ).alias(field)
-        for field in fields
-    ]
+        )
 
-    show(
-        logger,
-        "Resend field differences (zero means exact matches)",
-        comparison.agg(*differences),
-    )
+        differences = [
+            F.count(
+                F.when(
+                    ~F.col(f"l.{field}").eqNullSafe(
+                        F.col(f"r.{field}")
+                    ),
+                    1,
+                )
+            ).alias(f"{field}_changed")
+            for field in payload
+        ]
 
-    logger.info(
-        f"Original unique events: {original_unique.count():,}"
-    )
-    logger.info(
-        f"Resend unique events: {resend_unique.count():,}"
-    )
-    logger.info(
-        f"One-to-one event pairs compared: {comparison.count():,}"
-    )
+        log_summary(
+            logger,
+            "Unique original and resend event comparison",
+            comparison.agg(
+                F.count("*").alias("matched_unique_event_pairs"),
+                *differences,
+            ),
+        )
+
+        log_sample(
+            logger,
+            "Resend IDs without one unique original match",
+            unmatched_resend,
+        )
+
+        log_sample(
+            logger,
+            "Repeated resend event IDs",
+            resend_groups.filter(F.col("_rows") > 1),
+        )
+
+        log_sample(
+            logger,
+            "Repeated original records among resend IDs",
+            original_groups.filter(F.col("_rows") > 1),
+        )
+
+    finally:
+        if original_groups is not None:
+            original_groups.unpersist(blocking=True)
+
+        if resend_groups is not None:
+            resend_groups.unpersist(blocking=True)
 
 
 def investigate_reexports(logger, orders):
     logger.info("\n========== ORDER RE-EXPORT INVESTIGATION ==========")
 
-    # Compare the complete export dates first.
-    # The generator identifies these as the November export and re-export.
     original_all = orders.filter(
-        F.to_date("exported_at") == "2025-12-02"
+        F.to_date("exported_at")
+        == F.lit("2025-12-02").cast("date")
     )
 
     reexport_all = orders.filter(
-        F.to_date("exported_at") == "2026-01-05"
+        F.to_date("exported_at")
+        == F.lit("2026-01-05").cast("date")
     )
-
-    # Separately identify records whose order timestamps are outside
-    # November 2025. This helps explain any difference from the
-    # earlier November-restricted comparison.
-    november_start = F.lit("2025-11-01").cast("date")
-    december_start = F.lit("2025-12-01").cast("date")
-
-    for name, dataframe in [
-        ("Original export", original_all),
-        ("January re-export", reexport_all),
-    ]:
-        outside_november = dataframe.filter(
-            (F.to_date("order_ts") < november_start)
-            | (F.to_date("order_ts") >= december_start)
-            | F.to_date("order_ts").isNull()
-        )
-
-        show(
-            logger,
-            f"{name}: order timestamps outside November 2025",
-            outside_november.select(
-                "order_id", "line_no", "order_ts", "exported_at"
-            ),
-        )
-
-        show(
-            logger,
-            f"{name}: duplicate order-line keys",
-            duplicate_keys(dataframe, ["order_id", "line_no"]),
-        )
 
     keys = ["order_id", "line_no"]
 
-    original = unique_records(original_all, keys).alias("o")
-    reexport = unique_records(reexport_all, keys).alias("r")
-
-    original_only = original.join(
-        reexport,
-        keys,
-        "left_anti",
-    )
-
-    reexport_only = reexport.join(
-        original,
-        keys,
-        "left_anti",
-    )
-
-    show(
-        logger,
-        "Original export keys without a January re-export match",
-        original_only,
-    )
-
-    show(
-        logger,
-        "January re-export keys without an original match",
-        reexport_only,
-    )
-
-    comparison = original.join(reexport, keys, "inner")
-
     fields = [
-        "customer_id", "product_id", "quantity", "unit_price_ghs",
-        "discount_ghs", "promo_code", "order_ts", "channel",
-        "city", "status",
+        "customer_id",
+        "product_id",
+        "quantity",
+        "unit_price_ghs",
+        "discount_ghs",
+        "promo_code",
+        "order_ts",
+        "channel",
+        "city",
+        "status",
     ]
 
-    differences = [
-        F.count(
-            F.when(
-                ~F.col(f"o.{field}").eqNullSafe(F.col(f"r.{field}")),
-                1,
+    november_start = F.lit("2025-11-01").cast("date")
+    december_start = F.lit("2025-12-01").cast("date")
+
+    original_groups = None
+    reexport_groups = None
+
+    try:
+        for name, dataframe in [
+            ("Original export", original_all),
+            ("January re-export", reexport_all),
+        ]:
+            outside_november = dataframe.filter(
+                (F.to_date("order_ts") < november_start)
+                | (F.to_date("order_ts") >= december_start)
+                | F.to_date("order_ts").isNull()
             )
-        ).alias(field)
-        for field in fields
-    ]
 
-    show(
-        logger,
-        "Complete export field differences",
-        comparison.agg(*differences),
-    )
+            log_sample(
+                logger,
+                f"{name}: timestamps outside November 2025",
+                outside_november.select(
+                    "order_id",
+                    "line_no",
+                    "order_ts",
+                    "exported_at",
+                ),
+            )
 
-    changed_conditions = [
-        ~F.col(f"o.{field}").eqNullSafe(F.col(f"r.{field}"))
-        for field in fields
-    ]
+        original_groups = key_groups(
+            original_all,
+            keys,
+            fields,
+        ).persist(StorageLevel.DISK_ONLY)
 
-    any_changed = changed_conditions[0]
-    for condition in changed_conditions[1:]:
-        any_changed = any_changed | condition
+        reexport_groups = key_groups(
+            reexport_all,
+            keys,
+            fields,
+        ).persist(StorageLevel.DISK_ONLY)
 
-    other_fields = [field for field in fields if field != "status"]
+        log_key_group_summary(
+            logger,
+            "Original export order-line keys",
+            original_groups,
+        )
 
-    other_changed_conditions = [
-        ~F.col(f"o.{field}").eqNullSafe(F.col(f"r.{field}"))
-        for field in other_fields
-    ]
+        log_key_group_summary(
+            logger,
+            "January re-export order-line keys",
+            reexport_groups,
+        )
 
-    other_changed = other_changed_conditions[0]
-    for condition in other_changed_conditions[1:]:
-        other_changed = other_changed | condition
+        log_key_coverage(
+            logger,
+            "Original export key completeness",
+            original_groups,
+            keys,
+        )
 
-    status_changed = ~F.col("o.status").eqNullSafe(
-        F.col("r.status")
-    )
+        log_key_coverage(
+            logger,
+            "January re-export key completeness",
+            reexport_groups,
+            keys,
+        )
 
-    status_only = comparison.filter(
-        status_changed & ~other_changed
-    )
+        original_unique = unique_key_rows(
+            original_groups,
+            keys,
+        )
 
-    other_changed_rows = comparison.filter(other_changed)
+        reexport_unique = unique_key_rows(
+            reexport_groups,
+            keys,
+        )
 
-    unchanged = comparison.filter(~any_changed)
+        original_only = original_unique.join(
+            reexport_unique.select(*keys),
+            keys,
+            "left_anti",
+        )
 
-    show(
-        logger,
-        "Order lines with status-only changes",
-        status_only.select(
-            "order_id",
-            "line_no",
-            F.col("o.status").alias("original_status"),
-            F.col("r.status").alias("reexport_status"),
-        ),
-    )
+        reexport_only = reexport_unique.join(
+            original_unique.select(*keys),
+            keys,
+            "left_anti",
+        )
 
-    show(
-        logger,
-        "Order lines with changes outside status",
-        other_changed_rows.select(
-            "order_id",
-            "line_no",
-            *[
-                F.col(f"o.{field}").alias(f"original_{field}")
-                for field in other_fields
-            ],
-            *[
-                F.col(f"r.{field}").alias(f"reexport_{field}")
-                for field in other_fields
-            ],
-        ),
-    )
+        comparison = (
+            original_unique.alias("l")
+            .join(
+                reexport_unique.alias("r"),
+                keys,
+                "inner",
+            )
+        )
 
-    logger.info(f"Original export rows: {original_all.count():,}")
-    logger.info(f"January re-export rows: {reexport_all.count():,}")
-    logger.info(f"Unique original keys: {original.count():,}")
-    logger.info(f"Unique re-export keys: {reexport.count():,}")
-    logger.info(f"Matched order-line keys: {comparison.count():,}")
-    logger.info(f"Unchanged matched lines: {unchanged.count():,}")
-    logger.info(f"Status-only changed lines: {status_only.count():,}")
-    logger.info(
-        f"Lines with changes outside status: {other_changed_rows.count():,}"
-    )
+        changed_conditions = {
+            field: ~F.col(f"l.{field}").eqNullSafe(
+                F.col(f"r.{field}")
+            )
+            for field in fields
+        }
+
+        other_fields = [
+            field for field in fields if field != "status"
+        ]
+
+        any_changed = F.lit(False)
+        other_changed = F.lit(False)
+
+        for condition in changed_conditions.values():
+            any_changed = any_changed | condition
+
+        for field in other_fields:
+            other_changed = (
+                other_changed | changed_conditions[field]
+            )
+
+        status_only = (
+            changed_conditions["status"] & ~other_changed
+        )
+
+        log_summary(
+            logger,
+            "Order re-export comparison",
+            comparison.agg(
+                F.count("*").alias(
+                    "matched_unique_order_line_pairs"
+                ),
+                F.count(
+                    F.when(~any_changed, 1)
+                ).alias("unchanged_lines"),
+                F.count(
+                    F.when(status_only, 1)
+                ).alias("status_only_changes"),
+                F.count(
+                    F.when(other_changed, 1)
+                ).alias("changes_outside_status"),
+                *[
+                    F.count(
+                        F.when(condition, 1)
+                    ).alias(f"{field}_changed")
+                    for field, condition
+                    in changed_conditions.items()
+                ],
+            ),
+        )
+
+        log_sample(
+            logger,
+            "Original export keys without a re-export match",
+            original_only,
+        )
+
+        log_sample(
+            logger,
+            "Re-export keys without an original match",
+            reexport_only,
+        )
+
+        log_sample(
+            logger,
+            "Status-only changes",
+            comparison.filter(status_only).select(
+                F.col("l.order_id").alias("order_id"),
+                F.col("l.line_no").alias("line_no"),
+                F.col("l.status").alias("original_status"),
+                F.col("r.status").alias("reexport_status"),
+            ),
+        )
+
+        log_sample(
+            logger,
+            "Changes outside status",
+            comparison.filter(other_changed).select(
+                *[
+                    F.col(f"l.{field}").alias(
+                        f"original_{field}"
+                    )
+                    for field in other_fields
+                ],
+                *[
+                    F.col(f"r.{field}").alias(
+                        f"reexport_{field}"
+                    )
+                    for field in other_fields
+                ],
+            ),
+        )
+
+    finally:
+        if reexport_groups is not None:
+            reexport_groups.unpersist(blocking=True)
+
+        if original_groups is not None:
+            original_groups.unpersist(blocking=True)
 
 
 def investigate_finance(logger, finance, orders):
     logger.info("\n========== FINANCE CORRECTION INVESTIGATION ==========")
 
-    finance_amounts = finance.withColumn(
-        "amount_ghs",
-        F.col("correct_discount_ghs").cast("decimal(12,2)"),
+    finance_amounts = (
+        finance
+        .withColumn(
+            "amount_ghs",
+            F.expr(
+                "try_cast(correct_discount_ghs AS DECIMAL(12,2))"
+            ),
+        )
+        .withColumn(
+            "line_no_key",
+            F.col("line_no").cast("string"),
+        )
     )
 
-    show(
+    log_sample(
         logger,
         "Finance rows with invalid or unparseable amounts",
         finance_amounts.filter(F.col("amount_ghs").isNull()),
     )
 
-    finance_keys = (
-        finance_amounts
-        .withColumn("line_no_key", F.col("line_no").cast("string"))
-        .groupBy("order_id", "line_no_key")
-        .agg(
-            F.count("*").alias("correction_rows"),
-            F.countDistinct(
-                F.struct("correct_discount_ghs", "reason", "raised_on")
-            ).alias("correction_versions"),
-            F.collect_set("reason").alias("reasons"),
+    finance_keys = None
+    order_keys = None
+
+    try:
+        finance_keys = (
+            finance_amounts
+            .groupBy("order_id", "line_no_key")
+            .agg(
+                F.count("*").alias("correction_rows"),
+                F.countDistinct(
+                    F.struct(
+                        "correct_discount_ghs",
+                        "reason",
+                        "raised_on",
+                    )
+                ).alias("correction_versions"),
+                F.collect_set("reason").alias("reasons"),
+            )
+            .persist(StorageLevel.DISK_ONLY)
         )
-    )
 
-    show(
-        logger,
-        "Repeated Finance correction keys",
-        finance_keys.filter(F.col("correction_rows") > 1),
-    )
-
-    # Check whether repeated correction rows have identical payloads.
-    repeated_payloads = (
-        finance_amounts
-        .withColumn("line_no_key", F.col("line_no").cast("string"))
-        .groupBy(
-            "order_id",
-            "line_no_key",
-            "correct_discount_ghs",
-            "reason",
-            "raised_on",
+        log_sample(
+            logger,
+            "Repeated Finance correction keys",
+            finance_keys.filter(
+                F.col("correction_rows") > 1
+            ),
         )
-        .count()
-        .filter(F.col("count") > 1)
-    )
 
-    show(
-        logger,
-        "Repeated identical Finance correction payloads",
-        repeated_payloads,
-    )
+        repeated_payloads = (
+            finance_amounts
+            .groupBy(
+                "order_id",
+                "line_no_key",
+                "correct_discount_ghs",
+                "reason",
+                "raised_on",
+            )
+            .count()
+            .filter(F.col("count") > 1)
+        )
 
-    order_keys = (
-        orders
-        .withColumn("line_no_key", F.col("line_no").cast("string"))
-        .groupBy("order_id", "line_no_key")
-        .agg(
-            F.count("*").alias("order_rows"),
-            F.countDistinct(
-                F.struct(
-                    "customer_id", "product_id", "quantity",
-                    "unit_price_ghs", "discount_ghs", "promo_code",
-                    "order_ts", "channel", "city", "status",
+        log_sample(
+            logger,
+            "Repeated identical Finance correction payloads",
+            repeated_payloads,
+        )
+
+        # Restrict the order scan to keys in Finance corrections.
+        relevant_orders = (
+            orders
+            .withColumn(
+                "line_no_key",
+                F.col("line_no").cast("string"),
+            )
+            .join(
+                finance_keys.select(
+                    "order_id",
+                    "line_no_key",
+                ),
+                ["order_id", "line_no_key"],
+                "left_semi",
+            )
+        )
+
+        order_keys = (
+            relevant_orders
+            .groupBy("order_id", "line_no_key")
+            .agg(
+                F.count("*").alias("order_rows"),
+                F.countDistinct(
+                    F.struct(
+                        "customer_id",
+                        "product_id",
+                        "quantity",
+                        "unit_price_ghs",
+                        "discount_ghs",
+                        "promo_code",
+                        "order_ts",
+                        "channel",
+                        "city",
+                        "status",
+                    )
+                ).alias("order_versions"),
+            )
+            .persist(StorageLevel.DISK_ONLY)
+        )
+
+        matched = finance_keys.join(
+            order_keys,
+            ["order_id", "line_no_key"],
+            "inner",
+        )
+
+        unmatched = finance_keys.join(
+            order_keys,
+            ["order_id", "line_no_key"],
+            "left_anti",
+        )
+
+        log_summary(
+            logger,
+            "Finance correction reconciliation",
+            finance_keys.agg(
+                F.count("*").alias("distinct_correction_keys")
+            ).crossJoin(
+                matched.agg(
+                    F.count("*").alias("matched_distinct_keys")
                 )
-            ).alias("order_versions"),
+            ).crossJoin(
+                unmatched.agg(
+                    F.count("*").alias("unmatched_distinct_keys")
+                )
+            ).crossJoin(
+                finance_amounts.agg(
+                    F.count("*").alias("correction_rows"),
+                    F.sum(
+                        F.when(
+                            F.col("amount_ghs").isNull(),
+                            1,
+                        ).otherwise(0)
+                    ).alias("invalid_amount_rows"),
+                )
+            ),
         )
-    )
 
-    matched = finance_keys.join(
-        order_keys,
-        ["order_id", "line_no_key"],
-        "inner",
-    )
+        log_sample(
+            logger,
+            "Finance keys matched to platform orders",
+            matched,
+        )
 
-    unmatched = finance_keys.join(
-        order_keys,
-        ["order_id", "line_no_key"],
-        "left_anti",
-    )
+        log_sample(
+            logger,
+            "Finance keys without a platform order match",
+            unmatched,
+        )
 
-    show(logger, "Finance keys matched to platform orders", matched)
-    show(logger, "Finance keys without a platform order match", unmatched)
+        log_summary(
+            logger,
+            "Finance correction amounts and reasons",
+            finance_amounts.groupBy("reason").agg(
+                F.count("*").alias("rows"),
+                F.min("amount_ghs").alias("minimum_amount"),
+                F.max("amount_ghs").alias("maximum_amount"),
+                F.sum("amount_ghs").alias("total_amount_ghs"),
+                F.sum(
+                    F.when(
+                        F.col("amount_ghs").isNull(),
+                        1,
+                    ).otherwise(0)
+                ).alias("invalid_amount_rows"),
+            ),
+        )
 
-    logger.info(f"Finance correction rows: {finance.count():,}")
-    logger.info(f"Distinct Finance correction keys: {finance_keys.count():,}")
-    logger.info(f"Matched distinct correction keys: {matched.count():,}")
-    logger.info(f"Unmatched distinct correction keys: {unmatched.count():,}")
+    finally:
+        if order_keys is not None:
+            order_keys.unpersist(blocking=True)
 
-    show(
-        logger,
-        "Finance correction amounts and reasons",
-        finance_amounts.groupBy("reason").agg(
-            F.count("*").alias("rows"),
-            F.min("amount_ghs").alias("minimum_amount"),
-            F.max("amount_ghs").alias("maximum_amount"),
-            F.sum(
-                F.when(F.col("amount_ghs").isNull(), 1).otherwise(0)
-            ).alias("invalid_amount_rows"),
-            F.sum("amount_ghs").alias("total_amount_ghs"),
-        ),
-    )
+        if finance_keys is not None:
+            finance_keys.unpersist(blocking=True)
 
 
 def investigate_promotions(logger, promotions, products):
@@ -424,11 +677,17 @@ def investigate_promotions(logger, promotions, products):
         )
         .withColumn(
             "start_time",
-            F.to_timestamp("starts_at_local", "yyyy-MM-dd HH:mm"),
+            F.to_timestamp(
+                "starts_at_local",
+                "yyyy-MM-dd HH:mm",
+            ),
         )
         .withColumn(
             "end_time",
-            F.to_timestamp("ends_at_local", "yyyy-MM-dd HH:mm"),
+            F.to_timestamp(
+                "ends_at_local",
+                "yyyy-MM-dd HH:mm",
+            ),
         )
     )
 
@@ -439,7 +698,11 @@ def investigate_promotions(logger, promotions, products):
         | (F.col("start_time") >= F.col("end_time"))
     )
 
-    show(logger, "Invalid promotion IDs or time windows", invalid)
+    log_sample(
+        logger,
+        "Invalid promotion IDs or time windows",
+        invalid,
+    )
 
     unmatched = (
         parsed.filter(F.col("hero_id").isNotNull())
@@ -450,7 +713,7 @@ def investigate_promotions(logger, promotions, products):
         )
     )
 
-    show(
+    log_sample(
         logger,
         "Promotion hero products missing from products",
         unmatched,
@@ -462,11 +725,11 @@ def investigate_promotions(logger, promotions, products):
         & (F.col("start_time") < F.col("end_time"))
     )
 
-    a = valid.alias("a")
-    b = valid.alias("b")
+    first = valid.alias("a")
+    second = valid.alias("b")
 
-    overlaps = a.join(
-        b,
+    overlaps = first.join(
+        second,
         (F.col("a.promo_code") < F.col("b.promo_code"))
         & (F.col("a.start_time") < F.col("b.end_time"))
         & (F.col("a.end_time") > F.col("b.start_time")),
@@ -480,69 +743,80 @@ def investigate_promotions(logger, promotions, products):
         F.col("b.end_time").alias("promotion_two_end"),
     )
 
-    show(logger, "Overlapping promotion windows", overlaps)
+    log_sample(
+        logger,
+        "Overlapping promotion windows",
+        overlaps,
+    )
 
 
 def investigate_clickstream_orders(
-    logger, events, own_orders, other_orders, name
+    logger,
+    events,
+    own_orders,
+    other_orders,
+    name,
 ):
-    logger.info(f"\n========== {name.upper()} CLICKSTREAM ORDER REFERENCES ==========")
+    logger.info(
+        f"\n========== {name.upper()} CLICKSTREAM ORDER REFERENCES =========="
+    )
 
-    event_ids = (
-        events.filter(F.col("order_id").isNotNull())
+    own_ids = (
+        own_orders
+        .filter(F.col("order_id").isNotNull())
         .select("order_id")
         .distinct()
+        .withColumn("_in_own", F.lit(1))
     )
 
-    own_ids = own_orders.select("order_id").distinct()
-    other_ids = other_orders.select("order_id").distinct()
-
-    unmatched_own = event_ids.join(
-        own_ids,
-        "order_id",
-        "left_anti",
+    other_ids = (
+        other_orders
+        .filter(F.col("order_id").isNotNull())
+        .select("order_id")
+        .distinct()
+        .withColumn("_in_other", F.lit(1))
     )
 
-    unmatched_both = unmatched_own.join(
+    order_lookup = own_ids.join(
         other_ids,
         "order_id",
-        "left_anti",
+        "full_outer",
     )
 
-    matched_other = unmatched_own.join(
-        other_ids,
-        "order_id",
-        "inner",
+    event_rows = events.filter(
+        F.col("order_id").isNotNull()
+        & (F.trim(F.col("order_id")) != "")
     )
 
-    show(
+    classified = (
+        event_rows
+        .join(order_lookup, "order_id", "left")
+        .withColumn(
+            "reference_status",
+            F.when(
+                F.col("_in_own").isNotNull()
+                & F.col("_in_other").isNotNull(),
+                "found_in_both_order_datasets",
+            )
+            .when(
+                F.col("_in_own").isNotNull(),
+                "found_in_own_orders",
+            )
+            .when(
+                F.col("_in_other").isNotNull(),
+                "found_in_other_orders",
+            )
+            .otherwise("not_found_in_either_order_dataset"),
+        )
+    )
+
+    log_summary(
         logger,
-        f"{name}: distinct clickstream order IDs unmatched in own orders",
-        unmatched_own,
-    )
-
-    show(
-        logger,
-        f"{name}: unmatched IDs found in the other order dataset",
-        matched_other,
-    )
-
-    show(
-        logger,
-        f"{name}: IDs unmatched in either order dataset",
-        unmatched_both,
-    )
-
-    unmatched_events = events.join(
-        unmatched_own,
-        "order_id",
-        "inner",
-    )
-
-    show(
-        logger,
-        f"{name}: unmatched clickstream events by event type",
-        unmatched_events.groupBy("event_type").agg(
+        f"{name}: clickstream order reference summary",
+        classified.groupBy(
+            "reference_status",
+            "event_type",
+        ).agg(
             F.count("*").alias("event_rows"),
             F.countDistinct("order_id").alias("distinct_order_ids"),
             F.min("event_ts").alias("first_event"),
@@ -550,56 +824,42 @@ def investigate_clickstream_orders(
         ),
     )
 
-    show(
+    log_sample(
         logger,
-        f"{name}: sample unmatched clickstream event records",
-        unmatched_events.select(
-            "event_id", "order_id", "event_type",
-            "event_ts", "source_file",
+        f"{name}: order references not found in either dataset",
+        classified.filter(
+            F.col("reference_status")
+            == "not_found_in_either_order_dataset"
+        ).select(
+            "event_id",
+            "order_id",
+            "event_type",
+            "event_ts",
+            "source_file",
         ),
-        10,
-    )
-
-    logger.info(
-        f"{name} distinct clickstream order IDs: {event_ids.count():,}"
-    )
-    logger.info(
-        f"{name} IDs unmatched in own orders: {unmatched_own.count():,}"
-    )
-    logger.info(
-        f"{name} IDs found in other order dataset: {matched_other.count():,}"
-    )
-    logger.info(
-        f"{name} IDs unmatched in both datasets: {unmatched_both.count():,}"
-    )
-    logger.info(
-        f"{name} unmatched event rows: {unmatched_events.count():,}"
     )
 
 
 def investigate_order_values(logger, orders, name):
-    logger.info(f"\n========== {name.upper()} NUMERIC INVESTIGATION ==========")
+    logger.info(
+        f"\n========== {name.upper()} NUMERIC INVESTIGATION =========="
+    )
 
-    # Extended line value is quantity multiplied by unit price.
-    # A discount greater than unit price is not necessarily invalid.
-    checked = (
-        orders
-        .withColumn(
-            "extended_value_ghs",
-            F.col("quantity") * F.col("unit_price_ghs"),
-        )
-        .withColumn(
-            "is_freegift",
-            F.col("promo_code") == "FREEGIFT",
-        )
+    checked = orders.withColumn(
+        "extended_value_ghs",
+        F.col("quantity") * F.col("unit_price_ghs"),
     )
 
     zero_price = F.col("unit_price_ghs") == 0
+
+    freegift = F.coalesce(
+        F.col("promo_code") == "FREEGIFT",
+        F.lit(False),
+    )
+
     negative_price = F.col("unit_price_ghs") < 0
     negative_discount = F.col("discount_ghs") < 0
     nonpositive_quantity = F.col("quantity") <= 0
-    quantity_200 = F.col("quantity") == 200
-    quantity_above_200 = F.col("quantity") > 200
 
     discount_above_unit = (
         F.col("discount_ghs") > F.col("unit_price_ghs")
@@ -613,75 +873,71 @@ def investigate_order_values(logger, orders, name):
         F.col("discount_ghs") > F.col("extended_value_ghs")
     )
 
-    summary = checked.agg(
-        F.count("*").alias("total_order_lines"),
-        F.count(F.when(zero_price & F.col("is_freegift"), 1))
-        .alias("zero_price_freegift_lines"),
-        F.count(F.when(zero_price & ~F.col("is_freegift"), 1))
-        .alias("zero_price_non_freegift_lines"),
-        F.count(F.when(negative_price, 1)).alias("negative_unit_prices"),
-        F.count(F.when(negative_discount, 1)).alias("negative_discounts"),
-        F.count(F.when(nonpositive_quantity, 1))
-        .alias("nonpositive_quantities"),
-        F.count(F.when(quantity_200, 1)).alias("quantity_200_lines"),
-        F.count(F.when(quantity_above_200, 1))
-        .alias("quantity_above_200_lines"),
-        F.count(
-            F.when(
-                discount_above_unit & discount_within_extended,
-                1,
-            )
-        ).alias("discount_above_unit_price_but_within_line_value"),
-        F.count(F.when(discount_above_extended, 1))
-        .alias("discount_above_extended_line_value"),
-    )
-
-    show(logger, f"{name}: numeric investigation summary", summary)
-
-    show(
+    log_summary(
         logger,
-        f"{name}: zero-price lines not marked FREEGIFT",
-        checked.filter(zero_price & ~F.col("is_freegift")).select(
-            "order_id", "line_no", "product_id", "quantity",
-            "unit_price_ghs", "discount_ghs", "promo_code",
-            "channel", "source_file",
+        f"{name}: numeric investigation summary",
+        checked.agg(
+            F.count("*").alias("total_order_lines"),
+            F.count(
+                F.when(zero_price & freegift, 1)
+            ).alias("zero_price_freegift_lines"),
+            F.count(
+                F.when(zero_price & ~freegift, 1)
+            ).alias("zero_price_not_marked_freegift"),
+            F.count(
+                F.when(negative_price, 1)
+            ).alias("negative_unit_prices"),
+            F.count(
+                F.when(negative_discount, 1)
+            ).alias("negative_discounts"),
+            F.count(
+                F.when(nonpositive_quantity, 1)
+            ).alias("nonpositive_quantities"),
+            F.count(
+                F.when(F.col("quantity") == 200, 1)
+            ).alias("quantity_200_lines"),
+            F.count(
+                F.when(F.col("quantity") > 200, 1)
+            ).alias("quantity_above_200_lines"),
+            F.count(
+                F.when(
+                    discount_above_unit & discount_within_extended,
+                    1,
+                )
+            ).alias(
+                "discount_above_unit_price_but_within_line_value"
+            ),
+            F.count(
+                F.when(discount_above_extended, 1)
+            ).alias("discount_above_extended_line_value"),
         ),
     )
 
-    show(
-        logger,
-        f"{name}: discounts above unit price but within extended value",
-        checked.filter(
-            discount_above_unit & discount_within_extended
-        ).select(
-            "order_id", "line_no", "product_id", "quantity",
-            "unit_price_ghs", "extended_value_ghs",
-            "discount_ghs", "promo_code", "channel",
-        ),
+    suspicious = checked.filter(
+        (zero_price & ~freegift)
+        | discount_above_unit
+        | discount_above_extended
+        | negative_price
+        | negative_discount
+        | nonpositive_quantity
     )
 
-    show(
+    log_sample(
         logger,
-        f"{name}: discounts above extended line value",
-        checked.filter(discount_above_extended).select(
-            "order_id", "line_no", "product_id", "quantity",
-            "unit_price_ghs", "extended_value_ghs",
-            "discount_ghs", "promo_code", "channel",
+        f"{name}: combined suspicious order-line sample",
+        suspicious.select(
+            "order_id",
+            "line_no",
+            "product_id",
+            "quantity",
+            "unit_price_ghs",
+            "extended_value_ghs",
+            "discount_ghs",
+            "promo_code",
+            "channel",
+            "source_file",
         ),
-    )
-
-    show(
-        logger,
-        f"{name}: negative or nonpositive values",
-        checked.filter(
-            negative_price
-            | negative_discount
-            | nonpositive_quantity
-        ).select(
-            "order_id", "line_no", "product_id", "quantity",
-            "unit_price_ghs", "discount_ghs", "promo_code",
-            "channel", "source_file",
-        ),
+        limit=30,
     )
 
 
@@ -705,62 +961,85 @@ def main():
                 "KK_05A_Job_02_Investigations"
             )
 
-            sources = read_all_sources(spark, data_root)
-
+            logger.info(f"DATA_ROOT={data_root}")
+            logger.info(
+                "SPARK_SESSION_TIMEZONE="
+                f"{spark.conf.get('spark.sql.session.timeZone')}"
+            )
             logger.info("JOB 02 DEEPER INVESTIGATIONS STARTED")
             logger.info(
-                "Read-only. No source data is changed, combined, or written."
+                "Read-only. Raw source data is not changed or written."
+            )
+            logger.info(
+                "Reusable intermediate results use DISK_ONLY persistence "
+                "and are explicitly released after each investigation."
             )
 
-            investigate_resends(
-                logger,
-                sources["platform_clickstream"],
-            )
+            sources = read_all_sources(spark, data_root)
 
-            investigate_reexports(
-                logger,
-                sources["platform_orders"],
-            )
+            with timed_section(logger, "Platform clickstream resends"):
+                investigate_resends(
+                    logger,
+                    sources["platform_clickstream"],
+                )
 
-            investigate_finance(
-                logger,
-                sources["finance_corrections"],
-                sources["platform_orders"],
-            )
+            with timed_section(logger, "Platform order re-exports"):
+                investigate_reexports(
+                    logger,
+                    sources["platform_orders"],
+                )
 
-            investigate_promotions(
-                logger,
-                sources["promotions"],
-                sources["products"],
-            )
+            with timed_section(logger, "Finance corrections"):
+                investigate_finance(
+                    logger,
+                    sources["finance_corrections"],
+                    sources["platform_orders"],
+                )
 
-            investigate_clickstream_orders(
-                logger,
-                sources["legacy_clickstream"],
-                sources["legacy_orders"],
-                sources["platform_orders"],
-                "Legacy",
-            )
+            with timed_section(logger, "Promotion checks"):
+                investigate_promotions(
+                    logger,
+                    sources["promotions"],
+                    sources["products"],
+                )
 
-            investigate_clickstream_orders(
+            with timed_section(
                 logger,
-                sources["platform_clickstream"],
-                sources["platform_orders"],
-                sources["legacy_orders"],
-                "Platform",
-            )
+                "Legacy clickstream order references",
+            ):
+                investigate_clickstream_orders(
+                    logger,
+                    sources["legacy_clickstream"],
+                    sources["legacy_orders"],
+                    sources["platform_orders"],
+                    "Legacy",
+                )
 
-            investigate_order_values(
+            with timed_section(
                 logger,
-                sources["legacy_orders"],
-                "Legacy orders",
-            )
+                "Platform clickstream order references",
+            ):
+                investigate_clickstream_orders(
+                    logger,
+                    sources["platform_clickstream"],
+                    sources["platform_orders"],
+                    sources["legacy_orders"],
+                    "Platform",
+                )
 
-            investigate_order_values(
-                logger,
-                sources["platform_orders"],
-                "Platform orders",
-            )
+            with timed_section(logger, "Legacy order numeric checks"):
+                investigate_order_values(
+                    logger,
+                    sources["legacy_orders"],
+                    "Legacy orders",
+                )
+
+            with timed_section(logger, "Platform order numeric checks"):
+                investigate_order_values(
+                    logger,
+                    sources["platform_orders"],
+                    "Platform orders",
+                )
 
             logger.info("JOB 02 DEEPER INVESTIGATIONS COMPLETED")
 
