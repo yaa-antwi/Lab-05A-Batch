@@ -2,10 +2,9 @@
 #!/usr/bin/env python3
 """Job 04: build the curated Iceberg tables for DE05 05A.
 
-Reads explicit-schema raw sources through common.source_readers.
-Raw exports remain untouched.
+Raw sources remain untouched.
 
-Writes:
+Outputs:
     fact_clickstream_event
     fact_order_line_original
     fact_order_line_corrected
@@ -16,25 +15,7 @@ Writes:
     source_exceptions
     fact_promotion_performance
 
-The existing source_reconciliation table is preserved. It contains
-row-level source accounting and is not overwritten by this job.
-
-Final design decisions:
-    * Preserve legitimate order-line export versions.
-    * Derive current logical order lines separately.
-    * Apply each distinct Finance correction once.
-    * Retain duplicate and unmatched Finance instructions in the audit.
-    * Preserve Finance correction reasons on corrected order lines.
-    * Exclude verified clickstream resends from distinct events.
-    * Account for resends in aggregate reconciliation.
-    * Compare promotions with ordinary windows matching weekday,
-      local start time, duration and category.
-    * Exclude dates with active promotions from the baseline.
-    * Assign business months using event_ts and order_ts.
-    * Use Spark built-in functions, not Python or Pandas UDFs.
-    * Check raw row counts against outcome reconciliation.
-    * Read Iceberg tables back after writing.
-    * Evolve the existing Finance audit schema without dropping history.
+The existing row-level source_reconciliation table is preserved.
 """
 
 import sys
@@ -130,6 +111,18 @@ CURATED_EVENT_COLUMNS = [
     "source_file",
 ]
 
+# Keep the shared 107m-row DataFrame narrow.
+# Platform resend payload fields are checked directly against the
+# platform source and are not carried through the combined cache.
+EVENT_WORK_COLUMNS = list(dict.fromkeys(
+    CURATED_EVENT_COLUMNS
+    + [
+        "outcome",
+        "is_resend",
+        "business_month",
+    ]
+))
+
 CURATED_ORDER_COLUMNS = [
     "order_id",
     "line_no",
@@ -190,7 +183,7 @@ OUTCOME_REASONS = {
 
 
 # ---------------------------------------------------------------------
-# Small helpers
+# Helpers
 # ---------------------------------------------------------------------
 
 @contextmanager
@@ -402,10 +395,7 @@ def build_promotions(source):
 
     promotions = (
         source
-        .withColumn(
-            "promo_code",
-            F.trim("promo_code"),
-        )
+        .withColumn("promo_code", F.trim("promo_code"))
         .withColumn(
             "hero_product_id",
             F.col("hero_product_id").cast("int"),
@@ -495,7 +485,6 @@ def normalise_clickstream(
             F.col("price_pesewas").cast("decimal(18,2)")
             / F.lit(100)
         ).cast(MONEY)
-
     else:
         require_columns(
             source,
@@ -507,10 +496,7 @@ def normalise_clickstream(
 
     df = (
         source
-        .withColumn(
-            "source_system",
-            F.lit(source_system),
-        )
+        .withColumn("source_system", F.lit(source_system))
         .withColumn(
             "event_id",
             F.col("event_id").cast("string"),
@@ -538,14 +524,8 @@ def normalise_clickstream(
             "order_id",
             F.col("order_id").cast("string"),
         )
-        .withColumn(
-            "price_ghs",
-            price,
-        )
-        .withColumn(
-            "event_date",
-            F.to_date("event_ts"),
-        )
+        .withColumn("price_ghs", price)
+        .withColumn("event_date", F.to_date("event_ts"))
         .withColumn(
             "event_month",
             F.date_format("event_ts", "yyyy-MM"),
@@ -577,7 +557,7 @@ def normalise_clickstream(
         .otherwise("accepted")
     )
 
-    return (
+    df = (
         df
         .withColumn("outcome", outcome)
         .withColumn(
@@ -594,31 +574,91 @@ def normalise_clickstream(
         )
     )
 
+    available_columns = [
+        column
+        for column in EVENT_WORK_COLUMNS
+        if column in df.columns
+    ]
 
-def verify_platform_resends(events_all, logger):
-    """Each resend must match one original on ID and all payload fields."""
-    platform = events_all.filter(
-        F.col("source_system") == "platform"
+    return df.select(*available_columns)
+
+
+def verify_platform_resends(platform_source, logger):
+    """Compare every resend with its original using all 11 payload fields."""
+    require_columns(
+        platform_source,
+        [
+            "event_id",
+            "source_file",
+            *PLATFORM_PAYLOAD_FIELDS,
+        ],
+        "platform clickstream source",
     )
 
-    require_columns(
-        platform,
-        PLATFORM_PAYLOAD_FIELDS,
-        "platform clickstream",
+    type_lookup = F.create_map(
+        *[
+            F.lit(x)
+            for pair in EVENT_TYPE_MAP.items()
+            for x in pair
+        ]
+    )
+
+    event_type = F.lower(F.trim(F.col("event_type")))
+
+    # Apply the same normalisations used by normalise_clickstream.
+    # price_pesewas is deliberately retained in its source representation,
+    # as it was in the original resend comparison.
+    platform = (
+        platform_source
+        .withColumn(
+            "event_id",
+            F.col("event_id").cast("string"),
+        )
+        .withColumn(
+            "event_ts",
+            F.col("event_ts").cast("timestamp"),
+        )
+        .withColumn(
+            "event_type",
+            F.coalesce(
+                F.try_element_at(type_lookup, event_type),
+                event_type,
+            ),
+        )
+        .withColumn(
+            "customer_id",
+            F.col("customer_id").cast("long"),
+        )
+        .withColumn(
+            "product_id",
+            F.col("product_id").cast("int"),
+        )
+        .withColumn(
+            "is_resend",
+            F.lower(
+                F.coalesce("source_file", F.lit(""))
+            ).contains("resend"),
+        )
+        .select(
+            "event_id",
+            "is_resend",
+            *PLATFORM_PAYLOAD_FIELDS,
+        )
     )
 
     resends = platform.filter(
-        F.col("outcome") == "duplicate_resend"
+        F.col("is_resend")
     )
 
-    originals = platform.filter(
-        F.col("is_resend") == False  # noqa: E712
-    )
+    resend_ids = resends.select(
+        "event_id"
+    ).distinct()
 
-    original_side = (
-        originals
+    originals = (
+        platform
+        .filter(~F.col("is_resend"))
         .join(
-            resends.select("event_id").distinct(),
+            resend_ids,
             "event_id",
             "left_semi",
         )
@@ -642,7 +682,7 @@ def verify_platform_resends(events_all, logger):
 
     stats = (
         resends
-        .join(original_side, "event_id", "left")
+        .join(originals, "event_id", "left")
         .agg(
             F.count(F.lit(1)).alias("joined_rows"),
             F.countDistinct("event_id").alias(
@@ -699,11 +739,18 @@ def build_events(sources, products, logger, cached):
         ),
     ])
 
+    require_columns(
+        events_all,
+        EVENT_WORK_COLUMNS,
+        "Combined clickstream working DataFrame",
+    )
+
     persist_and_count(
         events_all,
         "All raw clickstream rows (with outcomes)",
         cached,
         logger,
+        StorageLevel.DISK_ONLY,
     )
 
     for row in (
@@ -736,19 +783,9 @@ def build_events(sources, products, logger, cached):
         )
 
     verify_platform_resends(
-        events_all,
+        sources["platform_clickstream"],
         logger,
     )
-
-    absent = sorted(
-        set(CURATED_EVENT_COLUMNS) - set(events_all.columns)
-    )
-
-    if absent:
-        raise ValueError(
-            "Clickstream sources cannot supply curated columns: "
-            f"{absent}"
-        )
 
     curated = (
         events_all
@@ -792,10 +829,7 @@ def normalise_orders(
 
     df = (
         source
-        .withColumn(
-            "source_system",
-            F.lit(source_system),
-        )
+        .withColumn("source_system", F.lit(source_system))
         .withColumn(
             "order_id",
             F.col("order_id").cast("string"),
@@ -836,10 +870,7 @@ def normalise_orders(
             "exported_at",
             F.col("exported_at").cast("timestamp"),
         )
-        .withColumn(
-            "order_date",
-            F.to_date("order_ts"),
-        )
+        .withColumn("order_date", F.to_date("order_ts"))
         .withColumn(
             "order_month",
             F.date_format("order_ts", "yyyy-MM"),
@@ -1013,10 +1044,7 @@ def prepare_finance(source):
             "correct_discount_ghs",
             F.col("correct_discount_ghs").cast(MONEY),
         )
-        .withColumn(
-            "reason",
-            F.trim("reason"),
-        )
+        .withColumn("reason", F.trim("reason"))
         .withColumn(
             "raised_on",
             F.to_date("raised_on"),
@@ -1285,14 +1313,8 @@ def build_reconciliation(
                 F.col("outcome"),
             ),
         )
-        .withColumn(
-            "run_id",
-            F.lit(run_id),
-        )
-        .withColumn(
-            "built_at",
-            F.current_timestamp(),
-        )
+        .withColumn("run_id", F.lit(run_id))
+        .withColumn("built_at", F.current_timestamp())
     )
 
 
@@ -2113,9 +2135,7 @@ def main():
                 time.perf_counter() - job_started,
             )
 
-            logger.info(
-                "STATUS=SUCCESS"
-            )
+            logger.info("STATUS=SUCCESS")
 
         except Exception as error:
             logger.exception(
