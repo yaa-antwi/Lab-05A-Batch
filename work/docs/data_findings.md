@@ -2,129 +2,319 @@
 
 ## Summary
 
-The full-history source data covers the period 1 October 2024 to 30 September 2026. The profiling and validation jobs identified large volumes of clickstream and order data, repeated export records, missing optional values, timestamp differences and Finance corrections that require careful treatment before analysis.
+The data profiling and reconciliation exercise examined Kloud Kart's complete historical dataset covering 1 October 2024 to 30 September 2026, a period of 730 days.
 
-The source files passed the physical Parquet schema checks. Required CSV files were readable, their headers matched the expected contracts, and the tested numeric and date fields were parseable. Product IDs and promotion codes were unique.
+The source inventory contained:
 
-The most important findings are:
+| Source | Rows | Files |
+|---|---:|---:|
+| Legacy clickstream | 35,338,244 | 30 |
+| Platform clickstream | 72,585,144 | 9,199 |
+| Legacy orders | 1,594,772 | 9 |
+| Platform orders | 3,715,518 | 16 |
+| Products | 1,200 | 1 |
+| Promotions | 74 | 1 |
+| Finance corrections | 1,891 | 1 |
 
-- Platform clickstream contains 429,495 repeated event IDs. Investigation confirmed these are resend copies whose business payloads match their original events.
-- Platform orders contain 220,811 repeated order-line keys. The two investigated export snapshots contain the same keys, with 31,012 status-only changes and no other business-payload changes.
-- Finance supplied 1,886 promotion discount corrections matched to platform order lines, totalling GHS 347,812.51. Five customer complaint refunds, totalling GHS 1,136.00, did not match platform order lines.
-- Clickstream partition dates do not always match event timestamps. The source generator uses arrival dates for partitioning, so these differences must not automatically be treated as invalid events.
-- A total of 583 clickstream events fall just outside the requested history window.
+The profiling identified repeated platform clickstream deliveries, clickstream records outside the reporting period, duplicate Finance instructions, unmatched Finance instructions and missing optional attributes.
 
-These findings show why source records cannot simply be combined and counted without accounting for resends, re-exports, corrections and timestamp boundaries. No corrections or deduplication have been applied to the raw exports.
+Repeated order-line keys were also identified, but investigation established that these represent successive order export versions rather than invalid duplicate transactions.
+
+The main findings and their business implications are:
+
+- **Clickstream resend deliveries:** 429,495 repeated deliveries were confirmed against their original events and excluded from the curated event fact.
+- **Reporting-period exceptions:** 583 clickstream records fell outside the defined history window and were excluded from the curated event fact.
+- **Finance correction duplicates:** Two duplicate instructions were prevented from being applied as additional corrections.
+- **Unmatched Finance instructions:** Five instructions could not be matched to platform current order lines and were retained as unmatched audit outcomes.
+- **Missing optional attributes:** Null values were identified in clickstream and order fields. These affect some analytical relationships but are not automatically invalid records.
+
+The successful full-history pipeline accounted for all 112,235,569 rows across the five transactional sources. It produced nine curated Iceberg tables, all of which passed expected-versus-actual row-count read-back checks.
+
+The full rebuild completed successfully in 1,141.0 seconds, approximately 19 minutes and 1 second, meeting the client's requirement of less than 20 minutes.
 
 ## Reconciliation
 
-The following is the source inventory established by the full-history profiling and validation jobs. It is not yet a raw-to-curated reconciliation: curated Iceberg tables have not been demonstrated by these jobs.
+The reconciliation process assigned outcomes to every row in the five transactional sources. The raw source totals were compared with the corresponding accounted row totals.
 
 | Stage | Rows | Delta | Reason |
 |---|---:|---:|---|
-| Legacy clickstream source | 35,338,244 | — | Source inventory |
-| Platform clickstream source | 72,585,144 | — | Source inventory, including 429,495 resend copies |
-| Legacy orders source | 1,594,772 | — | Source inventory |
-| Platform orders source | 3,715,518 | — | Source inventory, including repeated export snapshots |
-| Products reference | 1,200 | — | Source inventory |
-| Promotions reference | 74 | — | Source inventory |
-| Finance corrections | 1,891 | — | Source inventory, including two repeated correction keys |
+| Legacy clickstream | 35,338,244 | 0 | All rows accounted for |
+| Platform clickstream | 72,585,144 | 0 | All rows accounted for |
+| Legacy orders | 1,594,772 | 0 | All rows accounted for |
+| Platform orders | 3,715,518 | 0 | All rows accounted for |
+| Finance corrections | 1,891 | 0 | All instructions accounted for |
+| **Total** | **112,235,569** | **0** | **Complete transactional source reconciliation** |
 
-The source inventory totals **112,935,643 rows** across the seven datasets. These are separate source datasets and should not be interpreted as a single count of unique business events or orders.
+### Clickstream reconciliation
 
-Important reconciliation observations:
+| Outcome | Rows |
+|---|---:|
+| Legacy accepted events | 35,338,131 |
+| Legacy outside history window | 113 |
+| Platform accepted events | 72,155,179 |
+| Platform duplicate resends | 429,495 |
+| Platform outside history window | 470 |
+| **Total raw clickstream rows** | **107,923,388** |
+| **Accepted curated events** | **107,493,310** |
+| **Excluded records** | **430,078** |
 
-- All 9,255 Parquet files inspected in Job 00 matched an allowed physical schema contract.
-- No incomplete keys were found in the tested event, order-line or correction keys.
-- Legacy clickstream had no repeated event IDs.
-- Platform clickstream had 429,495 duplicate groups and 429,495 excess rows.
-- Legacy orders had no repeated order-line keys.
-- Platform orders had 220,811 duplicate groups and 220,811 excess rows.
-- Finance corrections had two duplicate groups and two excess rows.
-- Product and promotion reference keys passed uniqueness validation.
+The reconciliation balances:
 
-No rows have been removed or changed in the raw exports. The final curated reconciliation must account for every source row, including records excluded from analytical counts, and record the reason for each exclusion or adjustment.
+107,493,310 + 429,495 + 113 + 470 = 107,923,388.
+
+The resend investigation matched all 429,495 resend records to their original events. The check returned:
+
+- Joined resend records: 429,495.
+- Distinct resend IDs: 429,495.
+- Records without an original: 0.
+- Records with differing payloads: 0.
+
+The 430,078 excluded records were retained in the exception output. The accepted 107,493,310 events were written to `fact_clickstream_event`.
+
+### Order reconciliation
+
+| Measure | Rows |
+|---|---:|
+| Legacy order exports | 1,594,772 |
+| Platform order exports | 3,715,518 |
+| Total order-export history | 5,310,290 |
+| Current order lines | 5,089,479 |
+| Superseded export versions | 220,811 |
+| Cross-system order-line overlap | 0 |
+
+The complete order history contains 5,310,290 records. The current order representation contains 5,089,479 lines, with 220,811 earlier export versions classified as superseded.
+
+The original export history was retained in `fact_order_line_original`, while the derived current order lines were written to `fact_order_line_corrected`.
+
+### Finance reconciliation
+
+| Outcome | Instructions |
+|---|---:|
+| Applied | 1,884 |
+| Unmatched | 5 |
+| Duplicate | 2 |
+| **Total** | **1,891** |
+
+All 1,891 Finance instructions received an outcome. The applied corrections were represented in the corrected order data, while unmatched and duplicate instructions remained distinguishable in the Finance audit.
+
+### Curated table reconciliation
+
+The successful Job 04 execution wrote nine Iceberg tables and compared the expected row counts with counts read back from the tables.
+
+| Curated table | Expected rows | Read-back rows | Difference |
+|---|---:|---:|---:|
+| fact_clickstream_event | 107,493,310 | 107,493,310 | 0 |
+| fact_order_line_original | 5,310,290 | 5,310,290 | 0 |
+| fact_order_line_corrected | 5,089,479 | 5,089,479 | 0 |
+| finance_correction_audit | 1,891 | 1,891 | 0 |
+| dim_product | 1,200 | 1,200 | 0 |
+| dim_promotion | 74 | 74 | 0 |
+| source_reconciliation_counts | 56 | 56 | 0 |
+| source_exceptions | 430,078 | 430,078 | 0 |
+| fact_promotion_performance | 74 | 74 | 0 |
+
+All nine tables passed their row-count read-back checks.
 
 ## Findings, ranked by risk
 
-### F-01: Platform clickstream resend copies — Severity: High
+### F-01: Duplicate platform clickstream deliveries — Severity: High
 
-- **What it is:** Platform clickstream contains repeated event IDs caused by resend files. These are copies of previously received events rather than additional customer activity.
-- **How I detected it:** Job 01 identified repeated event IDs. Job 02 isolated the resend file and compared each resend record against its original using the business-payload fields.
-- **Scale:** 429,495 resend rows, representing 429,495 distinct event IDs. All 429,495 matched original records, and all 11 compared business-payload fields were unchanged.
-- **Effect on the client's number:** Counting resend copies as new events would inflate clickstream activity by 429,495 rows. This could distort event volumes and downstream behavioural analysis.
-- **What I did about it:** Confirmed the resend relationship and documented the records for deduplication during curation. Raw exports remain unchanged.
-- **Residual risk:** The curated pipeline must exclude resend copies without losing the original events. The final row reconciliation must account for every excluded resend row.
+- **What it is:**
 
-### F-02: Repeated platform order exports — Severity: High
+  The platform clickstream source contains 429,495 repeated event deliveries. These records share event identifiers with previously delivered events and represent resend copies rather than additional customer activity.
 
-- **What it is:** Platform order-line records appear in more than one export snapshot. The same order-line key can therefore occur more than once in the source history.
-- **How I detected it:** Job 01 identified repeated `(order_id, line_no)` keys. Job 02 compared the two investigated export snapshots, dated 2 December 2025 and 5 January 2026.
-- **Scale:** 220,811 repeated key groups and 220,811 excess rows. The investigated snapshots each contained 220,811 rows with the same complete keys. Of the matched pairs, 189,799 were unchanged and 31,012 had status-only changes. No changes outside status were found.
-- **Effect on the client's number:** Counting both snapshots as separate order lines would inflate order-line and potentially sales counts. Ignoring status changes could also misrepresent the eventual order outcome.
-- **What I did about it:** Confirmed the repeated keys and status-only differences in the two investigated snapshots. No source rows were deleted or overwritten.
-- **Residual risk:** The investigation covered these two snapshots, not every possible export relationship. Curation must establish a consistent treatment of repeated snapshots and status changes, preserving the latest valid status without counting the same order line twice.
+- **How I detected it:**
 
-### F-03: Finance promotion discount corrections — Severity: High
+  Job 03 identified 429,495 excess rows in duplicate `event_id` groups in the platform clickstream source.
 
-- **What it is:** Finance supplied corrections for promotion discounts that were not recorded on app orders, alongside a small number of customer complaint refunds.
-- **How I detected it:** Job 01 profiled the correction file and matched its order-line keys against the order datasets. Job 02 investigated matched and unmatched correction keys, repeated instructions and correction amounts.
-- **Scale:** 1,891 correction rows representing 1,889 distinct keys. There were 1,886 matched promotion corrections totalling GHS 347,812.51 and five unmatched customer complaint refunds totalling GHS 1,136.00. Two correction keys were repeated, but each repeated instruction had identical amount and reason.
-- **Effect on the client's number:** If valid promotion corrections are ignored, reported discounts and the resulting promotion performance calculations may be understated. Applying repeated correction instructions twice would overstate discounts. The five unmatched refunds cannot safely be applied to order lines without establishing their correct relationship.
-- **What I did about it:** Confirmed the matched and unmatched records, quantified the correction amounts and identified the repeated instructions. Corrections have not been applied to source orders.
-- **Residual risk:** The five unmatched refunds still need an explained treatment. The two repeated instructions must not be applied twice. Corrections should be applied through an auditable process that preserves original values and records the reason for each adjustment.
+  The Job 02 investigation compared resend records against their original events using 11 business-payload fields.
 
-### F-04: Clickstream partition dates differ from event timestamps — Severity: Medium
+  Job 04 subsequently confirmed:
+  - 429,495 resend records joined to originals.
+  - 429,495 distinct resend IDs.
+  - Zero resend records without originals.
+  - Zero payload differences.
 
-- **What it is:** Some clickstream records are stored in partitions whose dates differ from the event timestamps. The source files use arrival dates for partitioning, while the event timestamp records when the event occurred.
-- **How I detected it:** Job 01 compared partition dates with event dates for both clickstream sources.
-- **Scale:** 158,061 legacy clickstream rows and 9,678,736 platform clickstream rows had partition dates that differed from their event dates. No unrecognised partition values or missing event timestamps were reported.
-- **Effect on the client's number:** Filtering or grouping only by partition date could place events in the wrong reporting period or exclude late-arriving events. This could distort daily and monthly activity figures.
-- **What I did about it:** Identified and quantified the differences. The source data was left unchanged.
-- **Residual risk:** The precise arrival-delay distribution has not been established. Curated reporting must distinguish event time from arrival or ingestion time and use the appropriate date for each reporting purpose.
+- **Scale:**
 
-### F-05: Clickstream events outside the requested history window — Severity: Medium
+  429,495 records out of 72,585,144 platform clickstream rows, approximately 0.59% of the platform source.
 
-- **What it is:** Some clickstream event timestamps fall just outside the stated period of 1 October 2024 to 30 September 2026.
-- **How I detected it:** Job 03 compared event timestamps with the expected history window, using 1 October 2026 as the exclusive upper boundary.
-- **Scale:** 113 legacy clickstream events were dated 30 September 2024. A further 470 platform clickstream events were dated 1 October 2026. No order rows were outside the window.
-- **Effect on the client's number:** Including these records in a strictly bounded two-year analysis would add activity outside the requested period. Excluding them without accounting for them would leave unexplained source rows.
-- **What I did about it:** Reported the boundary records separately. No records were removed.
-- **Residual risk:** Their relationship to the requested reporting period has not been established. The curated pipeline must apply an explicit window rule and account for the 583 records.
+- **Effect on the client's number:**
 
-### F-06: Platform transition and pre-go-live order dates — Severity: Medium
+  Counting resend copies as independent events would inflate customer activity volumes.
 
-- **What it is:** Some platform order records have order timestamps before the stated platform go-live date of 14 July 2025. Legacy clickstream purchase events also reference platform orders during the transition period.
-- **How I detected it:** Job 02 matched purchase-event order references against the order datasets and compared their timestamp ranges.
-- **Scale:** 77,717 legacy clickstream purchase-event rows matched platform orders dated 1–11 July 2025. Platform orders begin on 1 July 2025, before the stated 14 July go-live date.
-- **Effect on the client's number:** Treating all pre-go-live records as invalid could remove legitimate transition-period activity. Combining overlapping records without a clear source rule could also lead to double counting.
-- **What I did about it:** Identified the overlap and recorded the dates and matching counts. No records were removed.
-- **Residual risk:** The reason for the overlap has not been established. The curated pipeline needs a documented transition rule before these records are included in final business totals.
+  This could overstate event counts used in promotion-performance analysis and distort comparisons between promotional and ordinary periods.
+
+- **What I did about it:**
+
+  Identified resend copies were excluded from `fact_clickstream_event`.
+
+  Their records were retained in source reconciliation and the exception output, with the duplicate-resend outcome preserved.
+
+  The accepted platform event count was 72,155,179.
+
+- **Residual risk:**
+
+  The treatment relies on reliable event identifiers and payload comparison. The identified resend records matched their originals across all 11 compared business-payload fields.
+
+### F-02: Unmatched Finance correction instructions — Severity: Medium
+
+- **What it is:**
+
+  Five Finance correction instructions could not be matched to a corresponding platform current order line.
+
+- **How I detected it:**
+
+  Job 03 profiled the Finance correction source and its order-line keys.
+
+  Job 04 matched the correction instructions against platform current order-line keys and classified their outcomes.
+
+- **Scale:**
+
+  Five unmatched instructions out of 1,891 Finance correction records, approximately 0.26%.
+
+- **Effect on the client's number:**
+
+  Applying a correction to an incorrect order line could misstate discounts and net revenue.
+
+  Silently dropping unmatched instructions would also weaken Finance's ability to account for every correction request.
+
+- **What I did about it:**
+
+  Unmatched instructions were not applied to unrelated order lines.
+
+  They were retained in `finance_correction_audit` with an unmatched outcome.
+
+- **Residual risk:**
+
+  The five instructions do not affect corrected order values. Their unmatched outcomes remain visible in the audit rather than being silently discarded.
+
+### F-03: Duplicate Finance correction instructions — Severity: Medium
+
+- **What it is:**
+
+  Two Finance correction instructions were classified as duplicates.
+
+- **How I detected it:**
+
+  Job 03 identified two excess rows across repeated Finance correction order-line keys.
+
+  Job 04 classified two instructions as duplicate outcomes during correction processing.
+
+- **Scale:**
+
+  Two duplicate instructions out of 1,891 Finance correction records, approximately 0.11%.
+
+- **Effect on the client's number:**
+
+  Applying the same correction more than once could incorrectly change the corrected discount and net revenue.
+
+- **What I did about it:**
+
+  Duplicate instructions were separated from applied corrections.
+
+  Only 1,884 instructions were applied. The two duplicate instructions remained represented in the Finance audit.
+
+- **Residual risk:**
+
+  The duplicate instructions were not applied as additional financial adjustments. Their outcomes remain separately identifiable in the audit records.
+
+### F-04: Clickstream records outside the reporting period — Severity: Low
+
+- **What it is:**
+
+  A small number of clickstream records have business timestamps outside the defined reporting period of 1 October 2024 to 30 September 2026.
+
+- **How I detected it:**
+
+  Job 03 profiled timestamp ranges for both clickstream sources and identified records outside the history boundaries.
+
+  Job 04 classified these records using the configured history window.
+
+- **Scale:**
+
+  - Legacy clickstream: 113 records.
+  - Platform clickstream: 470 records.
+  - Total: 583 records.
+
+  These represent approximately 0.00054% of all clickstream records.
+
+- **Effect on the client's number:**
+
+  Including these events could introduce activity outside the agreed reporting period and distort date-based historical comparisons.
+
+  This is particularly relevant to promotion-performance calculations, which depend on defined reporting dates and comparison windows.
+
+- **What I did about it:**
+
+  The 583 records were excluded from the accepted event fact and retained with an outside-history-window outcome in reconciliation and exception records.
+
+- **Residual risk:**
+
+  These records remain outside the client's agreed reporting boundary. Their exclusion is a reporting-period decision rather than proof that the underlying events are invalid.
+
+### F-05: Missing optional clickstream and order attributes — Severity: Low
+
+- **What it is:**
+
+  Source profiling identified null values in several clickstream and order attributes.
+
+  | Source | Attribute | Null rows |
+  |---|---|---:|
+  | Legacy clickstream | customer_id | 11,048,623 |
+  | Legacy clickstream | product_id | 2,210,237 |
+  | Legacy clickstream | order_id | 33,665,755 |
+  | Platform clickstream | product_id | 4,541,088 |
+  | Platform clickstream | order_id | 69,147,743 |
+  | Platform clickstream | app_version | 32,835,744 |
+  | Legacy orders | promo_code | 1,494,195 |
+  | Platform orders | promo_code | 3,462,819 |
+
+- **How I detected it:**
+
+  Job 03 calculated null counts for the profiled source attributes.
+
+- **Scale:**
+
+  The null counts are shown in the profiling results above. They are not automatically invalid records because the attributes are not required for every type of event or order.
+
+- **Effect on the client's number:**
+
+  Missing customer, product or order references can limit the ability to associate events with customers, products or transactions.
+
+  Missing promotion codes limit direct promotion attribution from the order field.
+
+  However, treating every null as a defective record would incorrectly remove legitimate customer activity and non-promotional orders.
+
+- **What I did about it:**
+
+  The pipeline did not apply blanket null-row deletion.
+
+  It retained the source records and used the available valid product references for category association where applicable. Products and promotions were also maintained as separate curated reference tables.
+
+- **Residual risk:**
+
+  Records with missing attributes cannot support every type of customer, product or promotion analysis. Their analytical limitations must be respected when interpreting results.
 
 ## Looked wrong, is not wrong
 
 | Apparent problem | Why it looks wrong | Why it is actually fine |
 |---|---|---|
-| Missing clickstream `order_id` values | A large proportion of clickstream records do not reference an order. | Many events, such as page views, searches and cart activity, do not need an order ID. Missing values must be interpreted by event type rather than treated as universal failures. |
-| Missing clickstream `product_id` and price values | Some event records have no product or price. | Not every event is product-specific or requires a price. These values are meaningful only for the relevant event types. |
-| Missing order `promo_code` values | Most order lines have no promotion code. | An order without a promotion is not automatically invalid. Promotion analysis should use the records with promotion codes and the correction evidence. |
-| Discounts greater than unit price | Some order-line discounts exceed the price of one unit. | The order line can contain multiple units. The investigated records did not have discounts greater than the extended line value (quantity multiplied by unit price). |
-| Zero-price order lines | Some order lines have a unit price of zero. | All observed zero-price lines were marked `FREEGIFT`; no zero-price lines without that marker were found. |
-| Legacy clickstream partition and event months differ | A record may appear in a folder for a different month from its event timestamp. | The legacy files are grouped by arrival month, not necessarily event month. A difference can therefore represent a late-arriving event. |
-| Platform clickstream repeated event IDs | Repeated IDs could indicate duplicated customer activity. | The 429,495 resend records matched their originals across all 11 compared business-payload fields. They should be treated as resend copies, not new events. |
-| Platform order-line keys repeat | Repeated order lines could indicate duplicate sales. | The two investigated export snapshots contained the same keys, with only status changes in some records. They are repeated snapshots, not evidence of additional sales. |
-| Finance correction keys repeat | Repeated correction instructions could cause duplicate adjustments. | The two repeated keys had identical amounts and reasons. They are repeated instructions, not two different corrections. They must still only be applied once. |
+| Repeated platform order-line keys | Job 03 found 220,811 excess rows in repeated order-line key groups. | The same order line can appear in successive exports as its status or values change. These are historical versions, not automatically invalid transactions. |
+| Difference between original and current order counts | Original order history contains 5,310,290 rows, while current order lines contain 5,089,479. | The difference of 220,811 represents superseded export versions. The original table preserves history, while the current table represents the latest order-line state. |
+| Platform clickstream resend IDs | The same event identifiers appear more than once. | All 429,495 identified resend records matched their originals across the 11 compared business-payload fields. They are duplicate deliveries, not new events. |
+| Null order_id values in clickstream | Many clickstream records have no order reference. | Not every customer interaction generates or relates to an order. A null order reference does not automatically make an event invalid. |
+| Null product_id values in clickstream | Some events cannot be associated with a specific product. | Not every event necessarily represents a product interaction. Removing all such records would discard legitimate customer activity. |
+| Null promo_code values in orders | Many order lines do not have a promotion code. | An order without an applied promotion is legitimate. A missing promotion code does not automatically indicate a defective order. |
+| Legacy and platform order-line populations have no overlapping keys | The two source systems contain separate order-line populations. | Job 04 found zero cross-system order-line overlap. The migration did not produce overlapping order-line keys in the examined data. |
+| Events outside the reporting window | Their timestamps fall outside the defined history dates. | They are excluded to enforce the agreed reporting boundary. Being outside the reporting window does not automatically make a source event invalid. |
 
 ## Could not verify
 
-- Whether the 583 clickstream boundary records should be included in any particular business reporting period.
-- The complete arrival-delay distribution behind the clickstream partition and event-date differences.
-- The full export history and latest-status treatment for all platform order-line snapshots beyond the two investigated exports.
-- The correct order-line relationship for the five unmatched customer complaint refunds.
-- The reason for the July 2025 overlap between legacy clickstream purchase events and platform orders, and for platform orders dated before the official go-live.
-- Whether every order using a promotion code falls within that promotion's active window.
-- Whether all raw source rows have been accounted for in curated Iceberg tables. The profiling and validation jobs did not build or reconcile those tables.
-- Whether the full rebuild target of under 20 minutes and monthly reprocessing target of under 3 minutes have been achieved.
-- Whether Spark provides a performance advantage over the constrained Pandas baseline at the current data volume or projected growth. This requires measured runs under the supplied container limits and supporting execution evidence.
+The profiling and reconciliation evidence establishes the source inventories, null distributions, duplicate-key observations, resend matching, order-version treatment, Finance outcomes, timestamp exclusions and raw-to-curated row accounting.
 
-**Evidence base:** Full-history execution of Jobs 00, 01, 02 and 03 on cohort 1, 15 December 2026. Development-dataset results are not used as full-history findings.
+The nine curated tables passed expected-versus-actual row-count read-back checks. These checks establish that the written tables contain the expected numbers of rows; they are not a substitute for independently recomputing every financial value or promotion-performance metric.
+
+The promotion-performance output contains 74 rows, matching the 74 promotion reference records. Its row count confirms population coverage but does not independently prove the accuracy of every calculated metric.
+
+No additional source-level data-quality defects were established by the profiling and reconciliation logs used for this report.

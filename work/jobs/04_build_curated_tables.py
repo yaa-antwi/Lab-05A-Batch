@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Job 04: build the curated Iceberg tables for DE05 05A.
 
@@ -33,7 +32,13 @@ from pyspark.sql.types import DecimalType
 from pyspark.storagelevel import StorageLevel
 
 from common.config import DATA_DIR
+from common.inventory import check_inventory, inventory
+from common.promotion_rules import (
+    HISTORY_START, HISTORY_END, add_lift, business_time, promotion_windows,
+)
 from common.run_logging import run_log
+from common.write_guard import pipeline_access
+from common.iceberg_checks import current_snapshot, require_warehouse, require_history, write_frame
 from common.source_readers import read_all_sources
 from common.spark_session import build_spark_session, stop_spark_session
 
@@ -45,9 +50,6 @@ from common.spark_session import build_spark_session, stop_spark_session
 CATALOG = "lake"
 NAMESPACE = "curated"
 
-HISTORY_START = "2024-10-01"
-HISTORY_END = "2026-09-30"
-HISTORY_END_EXCLUSIVE = "2026-10-01"
 
 MONEY = DecimalType(18, 2)
 
@@ -111,14 +113,13 @@ CURATED_EVENT_COLUMNS = [
     "source_file",
 ]
 
-# Keep the shared 107m-row DataFrame narrow.
-# Platform resend payload fields are checked directly against the
-# platform source and are not carried through the combined cache.
+# Keep raw pesewas in the cache for exact resend checks. Exclude it on publication.
 EVENT_WORK_COLUMNS = list(dict.fromkeys(
     CURATED_EVENT_COLUMNS
     + [
         "outcome",
         "is_resend",
+        "price_pesewas",
         "business_month",
     ]
 ))
@@ -267,24 +268,6 @@ def persist_and_count(
     return rows
 
 
-def write_iceberg(df, table, partition_column=None):
-    """Create a table once, then overwrite its contents on a full rebuild."""
-    spark = df.sparkSession
-
-    if spark.catalog.tableExists(table):
-        df.writeTo(table).overwrite(F.lit(True))
-        return
-
-    writer = df.writeTo(table)
-
-    if partition_column:
-        writer = writer.partitionedBy(
-            F.col(partition_column)
-        )
-
-    writer.create()
-
-
 def verify_written(spark, table, expected_rows, logger):
     actual = spark.table(table).count()
 
@@ -302,7 +285,7 @@ def verify_written(spark, table, expected_rows, logger):
         )
 
 
-def evolve_finance_audit_schema(spark):
+def evolve_finance_audit_schema(spark, guard):
     """Add missing audit fields without dropping existing table history."""
     table = TABLES["finance_correction_audit"]
 
@@ -322,10 +305,11 @@ def evolve_finance_audit_schema(spark):
         new_columns.append("source_key STRING")
 
     if new_columns:
-        spark.sql(
-            f"ALTER TABLE {table} "
-            f"ADD COLUMNS ({', '.join(new_columns)})"
-        )
+        with guard.writing(table):
+            spark.sql(
+                f"ALTER TABLE {table} "
+                f"ADD COLUMNS ({', '.join(new_columns)})"
+            )
 
 
 # ---------------------------------------------------------------------
@@ -595,56 +579,7 @@ def verify_platform_resends(platform_source, logger):
         "platform clickstream source",
     )
 
-    type_lookup = F.create_map(
-        *[
-            F.lit(x)
-            for pair in EVENT_TYPE_MAP.items()
-            for x in pair
-        ]
-    )
-
-    event_type = F.lower(F.trim(F.col("event_type")))
-
-    # Apply the same normalisations used by normalise_clickstream.
-    # price_pesewas is deliberately retained in its source representation,
-    # as it was in the original resend comparison.
-    platform = (
-        platform_source
-        .withColumn(
-            "event_id",
-            F.col("event_id").cast("string"),
-        )
-        .withColumn(
-            "event_ts",
-            F.col("event_ts").cast("timestamp"),
-        )
-        .withColumn(
-            "event_type",
-            F.coalesce(
-                F.try_element_at(type_lookup, event_type),
-                event_type,
-            ),
-        )
-        .withColumn(
-            "customer_id",
-            F.col("customer_id").cast("long"),
-        )
-        .withColumn(
-            "product_id",
-            F.col("product_id").cast("int"),
-        )
-        .withColumn(
-            "is_resend",
-            F.lower(
-                F.coalesce("source_file", F.lit(""))
-            ).contains("resend"),
-        )
-        .select(
-            "event_id",
-            "is_resend",
-            *PLATFORM_PAYLOAD_FIELDS,
-        )
-    )
+    platform = platform_source.select("event_id", "is_resend", *PLATFORM_PAYLOAD_FIELDS)
 
     resends = platform.filter(
         F.col("is_resend")
@@ -745,53 +680,19 @@ def build_events(sources, products, logger, cached):
         "Combined clickstream working DataFrame",
     )
 
-    persist_and_count(
-        events_all,
-        "All raw clickstream rows (with outcomes)",
-        cached,
-        logger,
-        StorageLevel.DISK_ONLY,
-    )
+    events_all.persist(StorageLevel.DISK_ONLY)
+    cached.append(events_all)
+    # Materialise once. Reuse this scan for outcome and event vocabulary counts.
+    stats = (events_all.groupBy("source_system", "outcome", "event_type")
+             .count().collect())
+    logger.info("RAW_EVENT_ROWS=%s", sum(row["count"] for row in stats))
+    for row in stats:
+        logger.info("EVENT_COUNT source=%s outcome=%s type=%s rows=%s",
+                    row["source_system"], row["outcome"], row["event_type"], row["count"])
+    if any(row["outcome"] == "duplicate_resend" for row in stats):
+        verify_platform_resends(events_all.where(F.col("source_system") == "platform"), logger)
 
-    for row in (
-        events_all
-        .groupBy("source_system", "outcome")
-        .count()
-        .orderBy("source_system", "outcome")
-        .collect()
-    ):
-        logger.info(
-            "EVENT_OUTCOME %s %s %s",
-            row["source_system"],
-            row["outcome"],
-            f"{row['count']:,}",
-        )
-
-    for row in (
-        events_all
-        .filter(F.col("outcome") == "accepted")
-        .groupBy("source_system", "event_type")
-        .count()
-        .orderBy("source_system", "event_type")
-        .collect()
-    ):
-        logger.info(
-            "EVENT_TYPE %s %s %s",
-            row["source_system"],
-            row["event_type"],
-            f"{row['count']:,}",
-        )
-
-    verify_platform_resends(
-        sources["platform_clickstream"],
-        logger,
-    )
-
-    curated = (
-        events_all
-        .filter(F.col("outcome") == "accepted")
-        .select(*CURATED_EVENT_COLUMNS)
-    )
+    curated = events_all.where(F.col("outcome") == "accepted").select(*CURATED_EVENT_COLUMNS)
 
     return events_all, curated
 
@@ -870,10 +771,10 @@ def normalise_orders(
             "exported_at",
             F.col("exported_at").cast("timestamp"),
         )
-        .withColumn("order_date", F.to_date("order_ts"))
+        .withColumn("order_date", F.to_date(business_time()))
         .withColumn(
             "order_month",
-            F.date_format("order_ts", "yyyy-MM"),
+            F.date_format("order_date", "yyyy-MM"),
         )
         .withColumn(
             "gross_line_value",
@@ -1001,6 +902,8 @@ def build_current_orders(history, logger):
         f"{overlap:,}",
     )
 
+    if overlap:
+        raise ValueError("Ambiguous cross-system order-line keys")
     return current
 
 
@@ -1059,6 +962,10 @@ def prepare_finance(source):
         F.col("order_id").isNull()
         | F.col("line_no").isNull()
         | F.col("correct_discount_ghs").isNull()
+        | (F.col("correct_discount_ghs") < 0)
+        | (F.col("line_no") <= 0)
+        | (F.trim("order_id") == "")
+        | (F.col("reason") == "")
         | F.col("reason").isNull()
         | F.col("raised_on").isNull()
     )
@@ -1136,13 +1043,7 @@ def apply_finance_corrections(current_orders, finance):
         )
         .withColumn(
             "discount_ghs",
-            (
-                F.col("discount_ghs")
-                + F.coalesce(
-                    "_correction",
-                    F.lit(0).cast(MONEY),
-                )
-            ).cast(MONEY),
+            F.coalesce("_correction", "discount_ghs").cast(MONEY),
         )
         .withColumn(
             "net_revenue_ghs",
@@ -1445,92 +1346,8 @@ def build_promotion_performance(
 ):
     """Compare promotion windows with matched ordinary windows."""
 
-    window_cols = [
-        "promo_code",
-        "category",
-        "window_start",
-        "window_end",
-    ]
-
-    actual_windows = promotions.select(
-        "promo_code",
-        "category",
-        F.col("starts_at_local").alias("window_start"),
-        F.col("ends_at_local").alias("window_end"),
-    )
-
-    last_second = F.expr(
-        "ends_at_local - INTERVAL 1 SECOND"
-    )
-
-    active_dates = (
-        promotions
-        .select(
-            F.explode(
-                F.sequence(
-                    F.to_date("starts_at_local"),
-                    F.to_date(last_second),
-                )
-            ).alias("active_date")
-        )
-        .distinct()
-    )
-
-    calendar = spark.range(1).select(
-        F.explode(
-            F.sequence(
-                F.to_date(F.lit(HISTORY_START)),
-                F.to_date(F.lit(HISTORY_END)),
-            )
-        ).alias("candidate_date")
-    )
-
-    templates = promotions.select(
-        "promo_code",
-        "category",
-        F.dayofweek("starts_at_local").alias("_weekday"),
-        (
-            F.col("starts_at_local")
-            - F.date_trunc("day", "starts_at_local")
-        ).alias("_offset"),
-        (
-            F.col("ends_at_local")
-            - F.col("starts_at_local")
-        ).alias("_duration"),
-    )
-
-    candidates = (
-        templates
-        .join(
-            calendar,
-            F.col("_weekday")
-            == F.dayofweek("candidate_date"),
-        )
-        .join(
-            F.broadcast(active_dates),
-            F.col("candidate_date")
-            == F.col("active_date"),
-            "left_anti",
-        )
-        .withColumn(
-            "window_start",
-            F.col("candidate_date").cast("timestamp")
-            + F.col("_offset"),
-        )
-        .withColumn(
-            "window_end",
-            F.col("window_start")
-            + F.col("_duration"),
-        )
-        .filter(
-            F.col("window_end")
-            <= F.lit(HISTORY_END_EXCLUSIVE).cast("timestamp")
-        )
-        .select(
-            *window_cols,
-            "candidate_date",
-        )
-    )
+    actual_windows, candidates = promotion_windows(spark, promotions)
+    corrected_orders = corrected_orders.withColumn("order_ts", business_time())
 
     def with_join_dates(windows):
         return windows.withColumn(
@@ -1773,72 +1590,8 @@ def build_promotion_performance(
                 "comparable_window_count",
             ],
         )
-        .withColumn(
-            "promotion_view_to_buy",
-            F.when(
-                F.col("promotion_views") > 0,
-                F.round(
-                    F.col("promotion_purchases")
-                    / F.col("promotion_views"),
-                    4,
-                ),
-            ),
-        )
     )
-
-    for metric, actual, base in [
-        (
-            "views",
-            "promotion_views",
-            "baseline_views_per_window",
-        ),
-        (
-            "cart_adds",
-            "promotion_cart_adds",
-            "baseline_cart_adds_per_window",
-        ),
-        (
-            "purchases",
-            "promotion_purchases",
-            "baseline_purchases_per_window",
-        ),
-        (
-            "orders",
-            "promotion_orders",
-            "baseline_orders_per_window",
-        ),
-        (
-            "net_revenue",
-            "promotion_net_revenue_ghs",
-            "baseline_net_revenue_per_window",
-        ),
-    ]:
-        has_base = F.col("comparable_window_count") > 0
-
-        result = (
-            result
-            .withColumn(
-                f"{metric}_difference",
-                F.when(
-                    has_base,
-                    F.col(actual) - F.col(base),
-                ),
-            )
-            .withColumn(
-                f"{metric}_lift_pct",
-                F.when(
-                    has_base & (F.col(base) != 0),
-                    F.round(
-                        (
-                            F.col(actual) - F.col(base)
-                        ) / F.col(base) * 100,
-                        1,
-                    ),
-                ),
-            )
-        )
-
-    return result
+    return add_lift(result)
 
 
 # ---------------------------------------------------------------------
@@ -1849,8 +1602,8 @@ def main():
     with run_log(
         "04_build_curated_tables",
         dataset=str(DATA_DIR),
-    ) as logger:
-
+    ) as logger, pipeline_access(logger.run_id) as guard:
+        require_history(DATA_DIR)
         spark = build_spark_session(
             "KloudKart-05A-Job04-CuratedTables"
         )
@@ -1859,11 +1612,19 @@ def main():
         job_started = time.perf_counter()
 
         try:
+            require_warehouse(spark)
+            logger.info("SPARK_APP=%s VERSION=%s SHUFFLE=%s AQE=%s WAREHOUSE=%s",
+                        spark.sparkContext.applicationId, spark.version,
+                        spark.conf.get("spark.sql.shuffle.partitions"),
+                        spark.conf.get("spark.sql.adaptive.enabled"),
+                        spark.conf.get("spark.sql.catalog.lake.warehouse"))
             logger.info(
                 "DATASET_DIR=%s",
                 DATA_DIR,
             )
 
+            guard.watch(TABLES.values(), lambda table: current_snapshot(spark, table))
+            original_files = inventory(DATA_DIR)
             with timed(logger, "read sources"):
                 sources = load_sources(spark)
 
@@ -1915,6 +1676,12 @@ def main():
                     StorageLevel.MEMORY_AND_DISK,
                 )
 
+                if corrected.where(
+                    (F.col("discount_ghs") < 0)
+                    | (F.col("discount_ghs") > F.col("gross_line_value"))
+                    | F.col("net_revenue_ghs").isNull()
+                ).head(1):
+                    raise ValueError("Invalid corrected line amount")
                 finance_rows = persist_and_count(
                     finance_audit,
                     "Finance audit rows",
@@ -2001,6 +1768,9 @@ def main():
                     StorageLevel.MEMORY_AND_DISK,
                 )
 
+            if performance.where(F.col("comparable_window_count") <= 0).head(1):
+                raise ValueError("Promotion lacks ordinary comparison windows")
+
             accepted_events = (
                 reconciliation
                 .filter(F.col("outcome") == "accepted")
@@ -2029,13 +1799,19 @@ def main():
                 f"{performance_rows:,}",
             )
 
+            if min(accepted_events, history_rows, current_rows, product_rows, promotion_rows) <= 0:
+                raise ValueError("Refusing to publish empty primary history tables")
+            if performance_rows != promotion_rows:
+                raise ValueError("Promotion performance and calendar counts differ")
+
+            check_inventory(original_files, inventory(DATA_DIR))
             with timed(logger, "write iceberg tables"):
                 spark.sql(
                     f"CREATE NAMESPACE IF NOT EXISTS "
                     f"{CATALOG}.{NAMESPACE}"
                 )
 
-                evolve_finance_audit_schema(spark)
+                evolve_finance_audit_schema(spark, guard)
 
                 plan = [
                     (
@@ -2117,10 +1893,9 @@ def main():
 
                             df = df.select(*target_columns)
 
-                        write_iceberg(
-                            df,
-                            table,
-                            partition,
+                        write_frame(
+                            guard, df, table, overwrite=F.lit(True), create=True,
+                            partition=partition, allow_empty_noop=(expected == 0),
                         )
 
                     verify_written(
@@ -2130,16 +1905,15 @@ def main():
                         logger,
                     )
 
+            guard.finish()
             logger.info(
                 "JOB_SECONDS=%.1f",
                 time.perf_counter() - job_started,
             )
 
-            logger.info("STATUS=SUCCESS")
-
         except Exception as error:
             logger.exception(
-                "STATUS=FAILED ERROR=%s: %s",
+                "JOB_ERROR=%s: %s",
                 type(error).__name__,
                 error,
             )

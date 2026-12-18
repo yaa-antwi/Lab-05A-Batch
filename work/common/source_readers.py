@@ -43,7 +43,7 @@ def add_source_file(dataframe):
     )
 
 
-def read_clickstream(spark, source_type, data_root=DATA_DIR):
+def read_clickstream(spark, source_type, data_root=DATA_DIR, *, files=None):
     """Validate and read one clickstream format with its explicit schema."""
     source_root = Path(data_root) / "clickstream"
 
@@ -66,7 +66,8 @@ def read_clickstream(spark, source_type, data_root=DATA_DIR):
         )
 
     pattern, contract_name, schema = contracts[source_type]
-    files = find_parquet_files(Path(data_root), pattern)
+    if files is None:
+        files = find_parquet_files(Path(data_root), pattern)
 
     grouped_files = group_files_by_contract(
         files,
@@ -88,11 +89,12 @@ def read_clickstream(spark, source_type, data_root=DATA_DIR):
     return add_source_file(dataframe)
 
 
-def read_orders(spark, data_root=DATA_DIR):
+def read_orders(spark, data_root=DATA_DIR, *, files=None):
     """Classify, validate and read legacy and platform order exports."""
     orders_root = Path(data_root) / "orders"
 
-    files = find_parquet_files(Path(data_root), config.ORDER_FILES)
+    if files is None:
+        files = find_parquet_files(Path(data_root), config.ORDER_FILES)
 
     grouped_files = group_files_by_contract(
         files,

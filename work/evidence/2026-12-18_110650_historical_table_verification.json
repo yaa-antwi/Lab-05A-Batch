@@ -1,0 +1,18 @@
+{
+  "verified_at": "2026-12-18T11:06:50.305827+00:00",
+  "warehouse": "/home/jovyan/lake/warehouse",
+  "status": "FAIL",
+  "tables": {},
+  "initial_snapshots": {
+    "lake.curated.fact_clickstream_event": "7600038123786685158",
+    "lake.curated.fact_order_line_original": "1396135934880158169",
+    "lake.curated.fact_order_line_corrected": "4515994471976238187",
+    "lake.curated.finance_correction_audit": "2122501170524991437",
+    "lake.curated.dim_product": "1148888691938865054",
+    "lake.curated.dim_promotion": "1102103681111503652",
+    "lake.curated.source_reconciliation_counts": "4337957977316221596",
+    "lake.curated.source_exceptions": "5608532381690641702",
+    "lake.curated.fact_promotion_performance": "8765383268677351757"
+  },
+  "error": "Time travel option `snapshot-id` is no longer supported, use Spark built-in `versionAsOf` instead"
+}
