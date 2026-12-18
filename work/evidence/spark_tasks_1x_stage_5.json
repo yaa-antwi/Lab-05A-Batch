@@ -1,0 +1,285 @@
+{
+    "quantiles":  [
+                      0.0,
+                      0.25,
+                      0.5,
+                      0.75,
+                      1.0
+                  ],
+    "duration":  [
+                     396.0,
+                     1193.0,
+                     1370.0,
+                     1603.0,
+                     2127.0
+                 ],
+    "executorDeserializeTime":  [
+                                    6.0,
+                                    7.0,
+                                    8.0,
+                                    9.0,
+                                    27.0
+                                ],
+    "executorDeserializeCpuTime":  [
+                                       6758196.0,
+                                       7249329.0,
+                                       8069752.0,
+                                       9736459.0,
+                                       16531580
+                                   ],
+    "executorRunTime":  [
+                            385.0,
+                            1147.0,
+                            1359.0,
+                            1592.0,
+                            2095.0
+                        ],
+    "executorCpuTime":  [
+                            220886619,
+                            674520179,
+                            897306843,
+                            1055556186,
+                            1302313179
+                        ],
+    "resultSize":  [
+                       5113.0,
+                       5156.0,
+                       5156.0,
+                       5156.0,
+                       5156.0
+                   ],
+    "jvmGcTime":  [
+                      0.0,
+                      26.0,
+                      26.0,
+                      89.0,
+                      89.0
+                  ],
+    "resultSerializationTime":  [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+    "gettingResultTime":  [
+                              0.0,
+                              0.0,
+                              0.0,
+                              0.0,
+                              0.0
+                          ],
+    "schedulerDelay":  [
+                           3.0,
+                           4.0,
+                           5.0,
+                           6.0,
+                           39.0
+                       ],
+    "peakExecutionMemory":  [
+                                68433248,
+                                68433248,
+                                68433248,
+                                68433248,
+                                68433248
+                            ],
+    "memoryBytesSpilled":  [
+                               0.0,
+                               0.0,
+                               0.0,
+                               0.0,
+                               0.0
+                           ],
+    "diskBytesSpilled":  [
+                             0.0,
+                             0.0,
+                             0.0,
+                             0.0,
+                             0.0
+                         ],
+    "inputMetrics":  {
+                         "bytesRead":  [
+                                           2879.0,
+                                           5762.0,
+                                           5765.0,
+                                           11486.0,
+                                           11536.0
+                                       ],
+                         "recordsRead":  [
+                                             152021.0,
+                                             340480.0,
+                                             425898.0,
+                                             865791.0,
+                                             1096036.0
+                                         ]
+                     },
+    "outputMetrics":  {
+                          "bytesWritten":  [
+                                               0.0,
+                                               0.0,
+                                               0.0,
+                                               0.0,
+                                               0.0
+                                           ],
+                          "recordsWritten":  [
+                                                 0.0,
+                                                 0.0,
+                                                 0.0,
+                                                 0.0,
+                                                 0.0
+                                             ]
+                      },
+    "shuffleReadMetrics":  {
+                               "readBytes":  [
+                                                 0.0,
+                                                 0.0,
+                                                 0.0,
+                                                 0.0,
+                                                 0.0
+                                             ],
+                               "readRecords":  [
+                                                   0.0,
+                                                   0.0,
+                                                   0.0,
+                                                   0.0,
+                                                   0.0
+                                               ],
+                               "remoteBlocksFetched":  [
+                                                           0.0,
+                                                           0.0,
+                                                           0.0,
+                                                           0.0,
+                                                           0.0
+                                                       ],
+                               "localBlocksFetched":  [
+                                                          0.0,
+                                                          0.0,
+                                                          0.0,
+                                                          0.0,
+                                                          0.0
+                                                      ],
+                               "fetchWaitTime":  [
+                                                     0.0,
+                                                     0.0,
+                                                     0.0,
+                                                     0.0,
+                                                     0.0
+                                                 ],
+                               "remoteBytesRead":  [
+                                                       0.0,
+                                                       0.0,
+                                                       0.0,
+                                                       0.0,
+                                                       0.0
+                                                   ],
+                               "remoteBytesReadToDisk":  [
+                                                             0.0,
+                                                             0.0,
+                                                             0.0,
+                                                             0.0,
+                                                             0.0
+                                                         ],
+                               "totalBlocksFetched":  [
+                                                          0.0,
+                                                          0.0,
+                                                          0.0,
+                                                          0.0,
+                                                          0.0
+                                                      ],
+                               "remoteReqsDuration":  [
+                                                          0.0,
+                                                          0.0,
+                                                          0.0,
+                                                          0.0,
+                                                          0.0
+                                                      ],
+                               "shufflePushReadMetricsDist":  {
+                                                                  "corruptMergedBlockChunks":  [
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0
+                                                                                               ],
+                                                                  "mergedFetchFallbackCount":  [
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0
+                                                                                               ],
+                                                                  "remoteMergedBlocksFetched":  [
+                                                                                                    0.0,
+                                                                                                    0.0,
+                                                                                                    0.0,
+                                                                                                    0.0,
+                                                                                                    0.0
+                                                                                                ],
+                                                                  "localMergedBlocksFetched":  [
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0
+                                                                                               ],
+                                                                  "remoteMergedChunksFetched":  [
+                                                                                                    0.0,
+                                                                                                    0.0,
+                                                                                                    0.0,
+                                                                                                    0.0,
+                                                                                                    0.0
+                                                                                                ],
+                                                                  "localMergedChunksFetched":  [
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0
+                                                                                               ],
+                                                                  "remoteMergedBytesRead":  [
+                                                                                                0.0,
+                                                                                                0.0,
+                                                                                                0.0,
+                                                                                                0.0,
+                                                                                                0.0
+                                                                                            ],
+                                                                  "localMergedBytesRead":  [
+                                                                                               0.0,
+                                                                                               0.0,
+                                                                                               0.0,
+                                                                                               0.0,
+                                                                                               0.0
+                                                                                           ],
+                                                                  "remoteMergedReqsDuration":  [
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0,
+                                                                                                   0.0
+                                                                                               ]
+                                                              }
+                           },
+    "shuffleWriteMetrics":  {
+                                "writeBytes":  [
+                                                   107528.0,
+                                                   208487.0,
+                                                   321526.0,
+                                                   484099.0,
+                                                   591071.0
+                                               ],
+                                "writeRecords":  [
+                                                     5276.0,
+                                                     11762.0,
+                                                     18308.0,
+                                                     28169.0,
+                                                     37538.0
+                                                 ],
+                                "writeTime":  [
+                                                  15856204,
+                                                  20803071,
+                                                  55098695,
+                                                  60931975,
+                                                  65825485
+                                              ]
+                            }
+}

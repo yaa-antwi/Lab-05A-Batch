@@ -1,0 +1,316 @@
+== Parsed Logical Plan ==
+'Sort ['promo_code ASC NULLS FIRST], true
++- Project [promo_code#69, category#71, starts_at#93, views#159L, cart_adds#160L, purchases#161L, orders#162L, revenue_ghs#164, view_to_buy#165]
+   +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#159L, cart_adds#160L, purchases#161L, orders#162L, revenue_ghs#164, CASE WHEN (views#159L > cast(0 as bigint)) THEN bround((cast(purchases#161L as double) / cast(views#159L as double)), 4) END AS view_to_buy#165]
+      +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#159L, cart_adds#160L, purchases#161L, orders#162L, bround(revenue_ghs#163, 2) AS revenue_ghs#164]
+         +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, coalesce(views#97L, cast(0.0 as bigint)) AS views#159L, coalesce(cart_adds#98L, cast(0.0 as bigint)) AS cart_adds#160L, coalesce(purchases#99L, cast(0.0 as bigint)) AS purchases#161L, coalesce(orders#112L, cast(0.0 as bigint)) AS orders#162L, coalesce(nanvl(revenue_ghs#113, cast(null as double)), cast(0.0 as double)) AS revenue_ghs#163]
+            +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#97L, cart_adds#98L, purchases#99L, orders#112L, revenue_ghs#113]
+               +- Join LeftOuter, (promo_code#69 = promo_code#146)
+                  :- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#97L, cart_adds#98L, purchases#99L]
+                  :  +- Join LeftOuter, (promo_code#69 = promo_code#127)
+                  :     :- Project [promo_code#69, category#71, to_timestamp(starts_at_local#74, None, TimestampType, Some(UTC), true) AS starts_at#93, to_timestamp(ends_at_local#75, None, TimestampType, Some(UTC), true) AS ends_at#94]
+                  :     :  +- Project [promo_code#69, promo_name#70, category#71, hero_product_id#72, discount_pct#73, starts_at_local#74, ends_at_local#75, input_file_name() AS source_file#84]
+                  :     :     +- Relation [promo_code#69,promo_name#70,category#71,hero_product_id#72,discount_pct#73,starts_at_local#74,ends_at_local#75] csv
+                  :     +- Aggregate [promo_code#127], [promo_code#127, count_if((event_type#4 = page_view)) AS views#97L, count_if((event_type#4 = cart_add)) AS cart_adds#98L, count_if((event_type#4 = purchase)) AS purchases#99L]
+                  :        +- Join Inner, ((((to_date(event_ts#87, None, Some(UTC), true) = join_date#96) AND (event_ts#87 >= starts_at#135)) AND (event_ts#87 < ends_at#136)) AND ((category#129 = ALL) OR (category#64 = category#129)))
+                  :           :- SubqueryAlias d
+                  :           :  +- Filter event_type#4 IN (page_view,cart_add,purchase)
+                  :           :     +- Project [product_id#3, event_type#4, event_ts#87, category#64]
+                  :           :        +- Join LeftOuter, (product_id#3 = product_id#62)
+                  :           :           :- Union false, false
+                  :           :           :  :- Project [product_id#3, event_type#4, cast(event_ts#5 as timestamp) AS event_ts#87]
+                  :           :           :  :  +- Project [event_id#0, session_id#1, customer_id#2L, product_id#3, event_type#4, event_ts#5, price_ghs#6, device#7, city#8, referrer#9, order_id#10, year#11, month#12, input_file_name() AS source_file#14]
+                  :           :           :  :     +- Relation [event_id#0,session_id#1,customer_id#2L,product_id#3,event_type#4,event_ts#5,price_ghs#6,device#7,city#8,referrer#9,order_id#10,year#11,month#12] parquet
+                  :           :           :  +- Project [product_id#18, event_type#19, event_ts#88]
+                  :           :           :     +- Project [product_id#18, event_type#19, cast(event_ts#20 as timestamp) AS event_ts#88]
+                  :           :           :        +- Project [event_id#15, session_id#16, customer_id#17L, product_id#18, event_type#19, event_ts#20, price_pesewas#21L, device#22, city#23, referrer#24, order_id#25, app_version#26, ingest_date#27, input_file_name() AS source_file#29]
+                  :           :           :           +- Relation [event_id#15,session_id#16,customer_id#17L,product_id#18,event_type#19,event_ts#20,price_pesewas#21L,device#22,city#23,referrer#24,order_id#25,app_version#26,ingest_date#27] parquet
+                  :           :           +- ResolvedHint (strategy=broadcast)
+                  :           :              +- Project [product_id#62, category#64]
+                  :           :                 +- Project [product_id#62, product_name#63, category#64, subcategory#65, brand#66, list_price_ghs#67, launched_on#68, input_file_name() AS source_file#82]
+                  :           :                    +- Relation [product_id#62,product_name#63,category#64,subcategory#65,brand#66,list_price_ghs#67,launched_on#68] parquet
+                  :           +- SubqueryAlias p
+                  :              +- ResolvedHint (strategy=broadcast)
+                  :                 +- Project [promo_code#127, category#129, starts_at#135, ends_at#136, join_date#96]
+                  :                    +- Generate explode(sequence(to_date(starts_at#135, None, Some(UTC), true), to_date(cast(ends_at#94 - INTERVAL '00.000001' SECOND as timestamp), None, Some(UTC), true), None, Some(UTC))), false, [join_date#96]
+                  :                       +- Project [promo_code#127, category#129, to_timestamp(starts_at_local#132, None, TimestampType, Some(UTC), true) AS starts_at#135, to_timestamp(ends_at_local#133, None, TimestampType, Some(UTC), true) AS ends_at#136]
+                  :                          +- Project [promo_code#127, promo_name#128, category#129, hero_product_id#130, discount_pct#131, starts_at_local#132, ends_at_local#133, input_file_name() AS source_file#134]
+                  :                             +- Relation [promo_code#127,promo_name#128,category#129,hero_product_id#130,discount_pct#131,starts_at_local#132,ends_at_local#133] csv
+                  +- Aggregate [promo_code#146], [promo_code#146, count(distinct order_id#30) AS orders#112L, sum(revenue#90) AS revenue_ghs#113]
+                     +- Join Inner, ((((to_date(order_ts#89, None, Some(UTC), true) = join_date#156) AND (order_ts#89 >= starts_at#154)) AND (order_ts#89 < ends_at#155)) AND ((category#148 = ALL) OR (category#140 = category#148)))
+                        :- SubqueryAlias d
+                        :  +- Filter (isnull(status#41) OR NOT (status#41 = cancelled))
+                        :     +- Project [product_id#33, order_id#30, status#41, order_ts#89, revenue#90, category#140]
+                        :        +- Join LeftOuter, (product_id#33 = product_id#138)
+                        :           :- Union false, false
+                        :           :  :- Project [order_id#30, product_id#33, status#41, cast(order_ts#38 as timestamp) AS order_ts#89, ((cast(quantity#34 as double) * cast(unit_price_ghs#35 as double)) - cast(discount_ghs#36 as double)) AS revenue#90]
+                        :           :  :  +- Project [order_id#30, line_no#31, customer_id#32L, product_id#33, quantity#34, unit_price_ghs#35, discount_ghs#36, promo_code#37, order_ts#38, channel#39, city#40, status#41, exported_at#42, export_date#43, input_file_name() AS source_file#45]
+                        :           :  :     +- Relation [order_id#30,line_no#31,customer_id#32L,product_id#33,quantity#34,unit_price_ghs#35,discount_ghs#36,promo_code#37,order_ts#38,channel#39,city#40,status#41,exported_at#42,export_date#43] parquet
+                        :           :  +- Project [order_id#46, product_id#49, status#57, order_ts#91, revenue#92]
+                        :           :     +- Project [order_id#46, product_id#49, status#57, cast(order_ts#54 as timestamp) AS order_ts#91, ((cast(quantity#50 as double) * cast(unit_price_ghs#51 as double)) - cast(discount_ghs#52 as double)) AS revenue#92]
+                        :           :        +- Project [order_id#46, line_no#47, customer_id#48, product_id#49, quantity#50, unit_price_ghs#51, discount_ghs#52, promo_code#53, order_ts#54, channel#55, city#56, status#57, exported_at#58, export_date#59, input_file_name() AS source_file#61]
+                        :           :           +- Relation [order_id#46,line_no#47,customer_id#48,product_id#49,quantity#50,unit_price_ghs#51,discount_ghs#52,promo_code#53,order_ts#54,channel#55,city#56,status#57,exported_at#58,export_date#59] parquet
+                        :           +- ResolvedHint (strategy=broadcast)
+                        :              +- Project [product_id#138, category#140]
+                        :                 +- Project [product_id#138, product_name#139, category#140, subcategory#141, brand#142, list_price_ghs#143, launched_on#144, input_file_name() AS source_file#145]
+                        :                    +- Relation [product_id#138,product_name#139,category#140,subcategory#141,brand#142,list_price_ghs#143,launched_on#144] parquet
+                        +- SubqueryAlias p
+                           +- ResolvedHint (strategy=broadcast)
+                              +- Project [promo_code#146, category#148, starts_at#154, ends_at#155, join_date#156]
+                                 +- Generate explode(sequence(to_date(starts_at#154, None, Some(UTC), true), to_date(cast(ends_at#94 - INTERVAL '00.000001' SECOND as timestamp), None, Some(UTC), true), None, Some(UTC))), false, [join_date#156]
+                                    +- Project [promo_code#146, category#148, to_timestamp(starts_at_local#151, None, TimestampType, Some(UTC), true) AS starts_at#154, to_timestamp(ends_at_local#152, None, TimestampType, Some(UTC), true) AS ends_at#155]
+                                       +- Project [promo_code#146, promo_name#147, category#148, hero_product_id#149, discount_pct#150, starts_at_local#151, ends_at_local#152, input_file_name() AS source_file#153]
+                                          +- Relation [promo_code#146,promo_name#147,category#148,hero_product_id#149,discount_pct#150,starts_at_local#151,ends_at_local#152] csv
+
+== Analyzed Logical Plan ==
+promo_code: string, category: string, starts_at: timestamp, views: bigint, cart_adds: bigint, purchases: bigint, orders: bigint, revenue_ghs: double, view_to_buy: double
+Sort [promo_code#69 ASC NULLS FIRST], true
++- Project [promo_code#69, category#71, starts_at#93, views#159L, cart_adds#160L, purchases#161L, orders#162L, revenue_ghs#164, view_to_buy#165]
+   +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#159L, cart_adds#160L, purchases#161L, orders#162L, revenue_ghs#164, CASE WHEN (views#159L > cast(0 as bigint)) THEN bround((cast(purchases#161L as double) / cast(views#159L as double)), 4) END AS view_to_buy#165]
+      +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#159L, cart_adds#160L, purchases#161L, orders#162L, bround(revenue_ghs#163, 2) AS revenue_ghs#164]
+         +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, coalesce(views#97L, cast(0.0 as bigint)) AS views#159L, coalesce(cart_adds#98L, cast(0.0 as bigint)) AS cart_adds#160L, coalesce(purchases#99L, cast(0.0 as bigint)) AS purchases#161L, coalesce(orders#112L, cast(0.0 as bigint)) AS orders#162L, coalesce(nanvl(revenue_ghs#113, cast(null as double)), cast(0.0 as double)) AS revenue_ghs#163]
+            +- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#97L, cart_adds#98L, purchases#99L, orders#112L, revenue_ghs#113]
+               +- Join LeftOuter, (promo_code#69 = promo_code#146)
+                  :- Project [promo_code#69, category#71, starts_at#93, ends_at#94, views#97L, cart_adds#98L, purchases#99L]
+                  :  +- Join LeftOuter, (promo_code#69 = promo_code#127)
+                  :     :- Project [promo_code#69, category#71, to_timestamp(starts_at_local#74, None, TimestampType, Some(UTC), true) AS starts_at#93, to_timestamp(ends_at_local#75, None, TimestampType, Some(UTC), true) AS ends_at#94]
+                  :     :  +- Project [promo_code#69, promo_name#70, category#71, hero_product_id#72, discount_pct#73, starts_at_local#74, ends_at_local#75, input_file_name() AS source_file#84]
+                  :     :     +- Relation [promo_code#69,promo_name#70,category#71,hero_product_id#72,discount_pct#73,starts_at_local#74,ends_at_local#75] csv
+                  :     +- Aggregate [promo_code#127], [promo_code#127, count_if((event_type#4 = page_view)) AS views#97L, count_if((event_type#4 = cart_add)) AS cart_adds#98L, count_if((event_type#4 = purchase)) AS purchases#99L]
+                  :        +- Join Inner, ((((to_date(event_ts#87, None, Some(UTC), true) = join_date#96) AND (event_ts#87 >= starts_at#135)) AND (event_ts#87 < ends_at#136)) AND ((category#129 = ALL) OR (category#64 = category#129)))
+                  :           :- SubqueryAlias d
+                  :           :  +- Filter event_type#4 IN (page_view,cart_add,purchase)
+                  :           :     +- Project [product_id#3, event_type#4, event_ts#87, category#64]
+                  :           :        +- Join LeftOuter, (product_id#3 = product_id#62)
+                  :           :           :- Union false, false
+                  :           :           :  :- Project [product_id#3, event_type#4, cast(event_ts#5 as timestamp) AS event_ts#87]
+                  :           :           :  :  +- Project [event_id#0, session_id#1, customer_id#2L, product_id#3, event_type#4, event_ts#5, price_ghs#6, device#7, city#8, referrer#9, order_id#10, year#11, month#12, input_file_name() AS source_file#14]
+                  :           :           :  :     +- Relation [event_id#0,session_id#1,customer_id#2L,product_id#3,event_type#4,event_ts#5,price_ghs#6,device#7,city#8,referrer#9,order_id#10,year#11,month#12] parquet
+                  :           :           :  +- Project [product_id#18, event_type#19, event_ts#88]
+                  :           :           :     +- Project [product_id#18, event_type#19, cast(event_ts#20 as timestamp) AS event_ts#88]
+                  :           :           :        +- Project [event_id#15, session_id#16, customer_id#17L, product_id#18, event_type#19, event_ts#20, price_pesewas#21L, device#22, city#23, referrer#24, order_id#25, app_version#26, ingest_date#27, input_file_name() AS source_file#29]
+                  :           :           :           +- Relation [event_id#15,session_id#16,customer_id#17L,product_id#18,event_type#19,event_ts#20,price_pesewas#21L,device#22,city#23,referrer#24,order_id#25,app_version#26,ingest_date#27] parquet
+                  :           :           +- ResolvedHint (strategy=broadcast)
+                  :           :              +- Project [product_id#62, category#64]
+                  :           :                 +- Project [product_id#62, product_name#63, category#64, subcategory#65, brand#66, list_price_ghs#67, launched_on#68, input_file_name() AS source_file#82]
+                  :           :                    +- Relation [product_id#62,product_name#63,category#64,subcategory#65,brand#66,list_price_ghs#67,launched_on#68] parquet
+                  :           +- SubqueryAlias p
+                  :              +- ResolvedHint (strategy=broadcast)
+                  :                 +- Project [promo_code#127, category#129, starts_at#135, ends_at#136, join_date#96]
+                  :                    +- Generate explode(sequence(to_date(starts_at#135, None, Some(UTC), true), to_date(cast(ends_at#94 - INTERVAL '00.000001' SECOND as timestamp), None, Some(UTC), true), None, Some(UTC))), false, [join_date#96]
+                  :                       +- Project [promo_code#127, category#129, to_timestamp(starts_at_local#132, None, TimestampType, Some(UTC), true) AS starts_at#135, to_timestamp(ends_at_local#133, None, TimestampType, Some(UTC), true) AS ends_at#136]
+                  :                          +- Project [promo_code#127, promo_name#128, category#129, hero_product_id#130, discount_pct#131, starts_at_local#132, ends_at_local#133, input_file_name() AS source_file#134]
+                  :                             +- Relation [promo_code#127,promo_name#128,category#129,hero_product_id#130,discount_pct#131,starts_at_local#132,ends_at_local#133] csv
+                  +- Aggregate [promo_code#146], [promo_code#146, count(distinct order_id#30) AS orders#112L, sum(revenue#90) AS revenue_ghs#113]
+                     +- Join Inner, ((((to_date(order_ts#89, None, Some(UTC), true) = join_date#156) AND (order_ts#89 >= starts_at#154)) AND (order_ts#89 < ends_at#155)) AND ((category#148 = ALL) OR (category#140 = category#148)))
+                        :- SubqueryAlias d
+                        :  +- Filter (isnull(status#41) OR NOT (status#41 = cancelled))
+                        :     +- Project [product_id#33, order_id#30, status#41, order_ts#89, revenue#90, category#140]
+                        :        +- Join LeftOuter, (product_id#33 = product_id#138)
+                        :           :- Union false, false
+                        :           :  :- Project [order_id#30, product_id#33, status#41, cast(order_ts#38 as timestamp) AS order_ts#89, ((cast(quantity#34 as double) * cast(unit_price_ghs#35 as double)) - cast(discount_ghs#36 as double)) AS revenue#90]
+                        :           :  :  +- Project [order_id#30, line_no#31, customer_id#32L, product_id#33, quantity#34, unit_price_ghs#35, discount_ghs#36, promo_code#37, order_ts#38, channel#39, city#40, status#41, exported_at#42, export_date#43, input_file_name() AS source_file#45]
+                        :           :  :     +- Relation [order_id#30,line_no#31,customer_id#32L,product_id#33,quantity#34,unit_price_ghs#35,discount_ghs#36,promo_code#37,order_ts#38,channel#39,city#40,status#41,exported_at#42,export_date#43] parquet
+                        :           :  +- Project [order_id#46, product_id#49, status#57, order_ts#91, revenue#92]
+                        :           :     +- Project [order_id#46, product_id#49, status#57, cast(order_ts#54 as timestamp) AS order_ts#91, ((cast(quantity#50 as double) * cast(unit_price_ghs#51 as double)) - cast(discount_ghs#52 as double)) AS revenue#92]
+                        :           :        +- Project [order_id#46, line_no#47, customer_id#48, product_id#49, quantity#50, unit_price_ghs#51, discount_ghs#52, promo_code#53, order_ts#54, channel#55, city#56, status#57, exported_at#58, export_date#59, input_file_name() AS source_file#61]
+                        :           :           +- Relation [order_id#46,line_no#47,customer_id#48,product_id#49,quantity#50,unit_price_ghs#51,discount_ghs#52,promo_code#53,order_ts#54,channel#55,city#56,status#57,exported_at#58,export_date#59] parquet
+                        :           +- ResolvedHint (strategy=broadcast)
+                        :              +- Project [product_id#138, category#140]
+                        :                 +- Project [product_id#138, product_name#139, category#140, subcategory#141, brand#142, list_price_ghs#143, launched_on#144, input_file_name() AS source_file#145]
+                        :                    +- Relation [product_id#138,product_name#139,category#140,subcategory#141,brand#142,list_price_ghs#143,launched_on#144] parquet
+                        +- SubqueryAlias p
+                           +- ResolvedHint (strategy=broadcast)
+                              +- Project [promo_code#146, category#148, starts_at#154, ends_at#155, join_date#156]
+                                 +- Generate explode(sequence(to_date(starts_at#154, None, Some(UTC), true), to_date(cast(ends_at#94 - INTERVAL '00.000001' SECOND as timestamp), None, Some(UTC), true), None, Some(UTC))), false, [join_date#156]
+                                    +- Project [promo_code#146, category#148, to_timestamp(starts_at_local#151, None, TimestampType, Some(UTC), true) AS starts_at#154, to_timestamp(ends_at_local#152, None, TimestampType, Some(UTC), true) AS ends_at#155]
+                                       +- Project [promo_code#146, promo_name#147, category#148, hero_product_id#149, discount_pct#150, starts_at_local#151, ends_at_local#152, input_file_name() AS source_file#153]
+                                          +- Relation [promo_code#146,promo_name#147,category#148,hero_product_id#149,discount_pct#150,starts_at_local#151,ends_at_local#152] csv
+
+== Optimized Logical Plan ==
+Sort [promo_code#69 ASC NULLS FIRST], true
++- Project [promo_code#69, category#71, starts_at#93, views#159L, cart_adds#160L, purchases#161L, orders#162L, revenue_ghs#164, CASE WHEN (views#159L > 0) THEN bround((cast(purchases#161L as double) / cast(views#159L as double)), 4) END AS view_to_buy#165]
+   +- Project [promo_code#69, category#71, starts_at#93, coalesce(views#97L, 0) AS views#159L, coalesce(cart_adds#98L, 0) AS cart_adds#160L, coalesce(purchases#99L, 0) AS purchases#161L, coalesce(orders#112L, 0) AS orders#162L, bround(coalesce(nanvl(revenue_ghs#113, null), 0.0), 2) AS revenue_ghs#164]
+      +- Join LeftOuter, (promo_code#69 = promo_code#146)
+         :- Project [promo_code#69, category#71, starts_at#93, views#97L, cart_adds#98L, purchases#99L]
+         :  +- Join LeftOuter, (promo_code#69 = promo_code#127)
+         :     :- Project [promo_code#69, category#71, cast(starts_at_local#74 as timestamp) AS starts_at#93]
+         :     :  +- Relation [promo_code#69,promo_name#70,category#71,hero_product_id#72,discount_pct#73,starts_at_local#74,ends_at_local#75] csv
+         :     +- Aggregate [promo_code#127], [promo_code#127, count(if (NOT _common_expr_0#166) null else _common_expr_0#166) AS views#97L, count(if (NOT _common_expr_1#167) null else _common_expr_1#167) AS cart_adds#98L, count(if (NOT _common_expr_2#168) null else _common_expr_2#168) AS purchases#99L]
+         :        +- Project [promo_code#127, (event_type#4 = page_view) AS _common_expr_0#166, (event_type#4 = cart_add) AS _common_expr_1#167, (event_type#4 = purchase) AS _common_expr_2#168]
+         :           +- Join Inner, ((((cast(event_ts#87 as date) = join_date#96) AND (event_ts#87 >= starts_at#135)) AND (event_ts#87 < ends_at#136)) AND ((category#129 = ALL) OR (category#64 = category#129))), rightHint=(strategy=broadcast)
+         :              :- Project [event_type#4, event_ts#87, category#64]
+         :              :  +- Join LeftOuter, (product_id#3 = product_id#62), rightHint=(strategy=broadcast)
+         :              :     :- Union false, false
+         :              :     :  :- Project [product_id#3, event_type#4, cast(event_ts#5 as timestamp) AS event_ts#87]
+         :              :     :  :  +- Filter (event_type#4 IN (page_view,cart_add,purchase) AND isnotnull(cast(event_ts#5 as timestamp)))
+         :              :     :  :     +- Relation [event_id#0,session_id#1,customer_id#2L,product_id#3,event_type#4,event_ts#5,price_ghs#6,device#7,city#8,referrer#9,order_id#10,year#11,month#12] parquet
+         :              :     :  +- Project [product_id#18, event_type#19, event_ts#20]
+         :              :     :     +- Filter (event_type#19 IN (page_view,cart_add,purchase) AND isnotnull(event_ts#20))
+         :              :     :        +- Relation [event_id#15,session_id#16,customer_id#17L,product_id#18,event_type#19,event_ts#20,price_pesewas#21L,device#22,city#23,referrer#24,order_id#25,app_version#26,ingest_date#27] parquet
+         :              :     +- Project [product_id#62, category#64]
+         :              :        +- Filter isnotnull(product_id#62)
+         :              :           +- Relation [product_id#62,product_name#63,category#64,subcategory#65,brand#66,list_price_ghs#67,launched_on#68] parquet
+         :              +- Generate explode(sequence(cast(starts_at#135 as date), cast(ends_at#136 + INTERVAL '-00.000001' SECOND as date), None, Some(UTC))), false, [join_date#96]
+         :                 +- Project [promo_code#127, category#129, cast(starts_at_local#132 as timestamp) AS starts_at#135, cast(ends_at_local#133 as timestamp) AS ends_at#136]
+         :                    +- Filter ((isnotnull(cast(starts_at_local#132 as timestamp)) AND isnotnull(cast(ends_at_local#133 as timestamp))) AND isnotnull(promo_code#127))
+         :                       +- Relation [promo_code#127,promo_name#128,category#129,hero_product_id#130,discount_pct#131,starts_at_local#132,ends_at_local#133] csv
+         +- Aggregate [promo_code#146], [promo_code#146, count(distinct order_id#30) AS orders#112L, sum(revenue#90) AS revenue_ghs#113]
+            +- Project [order_id#30, revenue#90, promo_code#146]
+               +- Join Inner, ((((cast(order_ts#89 as date) = join_date#156) AND (order_ts#89 >= starts_at#154)) AND (order_ts#89 < ends_at#155)) AND ((category#148 = ALL) OR (category#140 = category#148))), rightHint=(strategy=broadcast)
+                  :- Project [order_id#30, order_ts#89, revenue#90, category#140]
+                  :  +- Join LeftOuter, (product_id#33 = product_id#138), rightHint=(strategy=broadcast)
+                  :     :- Union false, false
+                  :     :  :- Project [order_id#30, product_id#33, cast(order_ts#38 as timestamp) AS order_ts#89, ((cast(quantity#34 as double) * cast(unit_price_ghs#35 as double)) - cast(discount_ghs#36 as double)) AS revenue#90]
+                  :     :  :  +- Filter ((isnull(status#41) OR NOT (status#41 = cancelled)) AND isnotnull(cast(order_ts#38 as timestamp)))
+                  :     :  :     +- Relation [order_id#30,line_no#31,customer_id#32L,product_id#33,quantity#34,unit_price_ghs#35,discount_ghs#36,promo_code#37,order_ts#38,channel#39,city#40,status#41,exported_at#42,export_date#43] parquet
+                  :     :  +- Project [order_id#46, product_id#49, cast(order_ts#54 as timestamp) AS order_ts#91, ((cast(quantity#50 as double) * cast(unit_price_ghs#51 as double)) - cast(discount_ghs#52 as double)) AS revenue#92]
+                  :     :     +- Filter ((isnull(status#57) OR NOT (status#57 = cancelled)) AND isnotnull(cast(order_ts#54 as timestamp)))
+                  :     :        +- Relation [order_id#46,line_no#47,customer_id#48,product_id#49,quantity#50,unit_price_ghs#51,discount_ghs#52,promo_code#53,order_ts#54,channel#55,city#56,status#57,exported_at#58,export_date#59] parquet
+                  :     +- Project [product_id#138, category#140]
+                  :        +- Filter isnotnull(product_id#138)
+                  :           +- Relation [product_id#138,product_name#139,category#140,subcategory#141,brand#142,list_price_ghs#143,launched_on#144] parquet
+                  +- Generate explode(sequence(cast(starts_at#154 as date), cast(ends_at#155 + INTERVAL '-00.000001' SECOND as date), None, Some(UTC))), false, [join_date#156]
+                     +- Project [promo_code#146, category#148, cast(starts_at_local#151 as timestamp) AS starts_at#154, cast(ends_at_local#152 as timestamp) AS ends_at#155]
+                        +- Filter ((isnotnull(cast(starts_at_local#151 as timestamp)) AND isnotnull(cast(ends_at_local#152 as timestamp))) AND isnotnull(promo_code#146))
+                           +- Relation [promo_code#146,promo_name#147,category#148,hero_product_id#149,discount_pct#150,starts_at_local#151,ends_at_local#152] csv
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   ResultQueryStage 13
+   +- *(16) Sort [promo_code#69 ASC NULLS FIRST], true, 0
+      +- AQEShuffleRead coalesced
+         +- ShuffleQueryStage 12
+            +- Exchange rangepartitioning(promo_code#69 ASC NULLS FIRST, 200), ENSURE_REQUIREMENTS, [plan_id=1500]
+               +- *(15) Project [promo_code#69, category#71, starts_at#93, views#159L, cart_adds#160L, purchases#161L, orders#162L, revenue_ghs#164, CASE WHEN (views#159L > 0) THEN bround((cast(purchases#161L as double) / cast(views#159L as double)), 4) END AS view_to_buy#165]
+                  +- *(15) Project [promo_code#69, category#71, starts_at#93, coalesce(views#97L, 0) AS views#159L, coalesce(cart_adds#98L, 0) AS cart_adds#160L, coalesce(purchases#99L, 0) AS purchases#161L, coalesce(orders#112L, 0) AS orders#162L, bround(coalesce(nanvl(revenue_ghs#113, null), 0.0), 2) AS revenue_ghs#164]
+                     +- *(15) BroadcastHashJoin [promo_code#69], [promo_code#146], LeftOuter, BuildRight, false
+                        :- *(15) Project [promo_code#69, category#71, starts_at#93, views#97L, cart_adds#98L, purchases#99L]
+                        :  +- *(15) BroadcastHashJoin [promo_code#69], [promo_code#127], LeftOuter, BuildRight, false
+                        :     :- AQEShuffleRead local
+                        :     :  +- ShuffleQueryStage 0
+                        :     :     +- Exchange hashpartitioning(promo_code#69, 200), ENSURE_REQUIREMENTS, [plan_id=330]
+                        :     :        +- *(1) Project [promo_code#69, category#71, cast(starts_at_local#74 as timestamp) AS starts_at#93]
+                        :     :           +- FileScan csv [promo_code#69,category#71,starts_at_local#74] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/promotions.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<promo_code:string,category:string,starts_at_local:string>
+                        :     +- BroadcastQueryStage 10
+                        :        +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=1339]
+                        :           +- *(13) HashAggregate(keys=[promo_code#127], functions=[count(if (NOT _common_expr_0#166) null else _common_expr_0#166), count(if (NOT _common_expr_1#167) null else _common_expr_1#167), count(if (NOT _common_expr_2#168) null else _common_expr_2#168)], output=[promo_code#127, views#97L, cart_adds#98L, purchases#99L])
+                        :              +- AQEShuffleRead coalesced
+                        :                 +- ShuffleQueryStage 7
+                        :                    +- Exchange hashpartitioning(promo_code#127, 200), ENSURE_REQUIREMENTS, [plan_id=1028]
+                        :                       +- *(8) HashAggregate(keys=[promo_code#127], functions=[partial_count(if (NOT _common_expr_0#166) null else _common_expr_0#166), partial_count(if (NOT _common_expr_1#167) null else _common_expr_1#167), partial_count(if (NOT _common_expr_2#168) null else _common_expr_2#168)], output=[promo_code#127, count#172L, count#173L, count#174L])
+                        :                          +- *(8) Project [promo_code#127, (event_type#4 = page_view) AS _common_expr_0#166, (event_type#4 = cart_add) AS _common_expr_1#167, (event_type#4 = purchase) AS _common_expr_2#168]
+                        :                             +- *(8) BroadcastHashJoin [cast(event_ts#87 as date)], [join_date#96], Inner, BuildRight, (((event_ts#87 >= starts_at#135) AND (event_ts#87 < ends_at#136)) AND ((category#129 = ALL) OR (category#64 = category#129))), false
+                        :                                :- *(8) Project [event_type#4, event_ts#87, category#64]
+                        :                                :  +- *(8) BroadcastHashJoin [product_id#3], [product_id#62], LeftOuter, BuildRight, false
+                        :                                :     :- Union
+                        :                                :     :  :- *(6) Project [product_id#3, event_type#4, cast(event_ts#5 as timestamp) AS event_ts#87]
+                        :                                :     :  :  +- *(6) Filter (event_type#4 IN (page_view,cart_add,purchase) AND isnotnull(cast(event_ts#5 as timestamp)))
+                        :                                :     :  :     +- *(6) ColumnarToRow
+                        :                                :     :  :        +- FileScan parquet [product_id#3,event_type#4,event_ts#5,year#11,month#12] Batched: true, DataFilters: [event_type#4 IN (page_view,cart_add,purchase), isnotnull(cast(event_ts#5 as timestamp))], Format: Parquet, Location: InMemoryFileIndex(30 paths)[file:/home/jovyan/data/history/clickstream/year=2024/month=09/part-00..., PartitionFilters: [], PushedFilters: [In(event_type, [cart_add,page_view,purchase])], ReadSchema: struct<product_id:int,event_type:string,event_ts:timestamp_ntz>
+                        :                                :     :  +- *(7) Project [product_id#18, event_type#19, event_ts#20]
+                        :                                :     :     +- *(7) Filter (event_type#19 IN (page_view,cart_add,purchase) AND isnotnull(event_ts#20))
+                        :                                :     :        +- *(7) ColumnarToRow
+                        :                                :     :           +- FileScan parquet [product_id#18,event_type#19,event_ts#20,ingest_date#27] Batched: true, DataFilters: [event_type#19 IN (page_view,cart_add,purchase), isnotnull(event_ts#20)], Format: Parquet, Location: InMemoryFileIndex(9199 paths)[file:/home/jovyan/data/history/clickstream/ingest_date=2025-07-13/m..., PartitionFilters: [], PushedFilters: [In(event_type, [cart_add,page_view,purchase]), IsNotNull(event_ts)], ReadSchema: struct<product_id:int,event_type:string,event_ts:timestamp>
+                        :                                :     +- BroadcastQueryStage 1
+                        :                                :        +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=346]
+                        :                                :           +- *(2) Filter isnotnull(product_id#62)
+                        :                                :              +- *(2) ColumnarToRow
+                        :                                :                 +- FileScan parquet [product_id#62,category#64] Batched: true, DataFilters: [isnotnull(product_id#62)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/products.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(product_id)], ReadSchema: struct<product_id:int,category:string>
+                        :                                +- BroadcastQueryStage 2
+                        :                                   +- BroadcastExchange HashedRelationBroadcastMode(List(input[4, date, false]),false), [plan_id=361]
+                        :                                      +- *(3) Generate explode(sequence(cast(starts_at#135 as date), cast(ends_at#136 + INTERVAL '-00.000001' SECOND as date), None, Some(UTC))), [promo_code#127, category#129, starts_at#135, ends_at#136], false, [join_date#96]
+                        :                                         +- *(3) Project [promo_code#127, category#129, cast(starts_at_local#132 as timestamp) AS starts_at#135, cast(ends_at_local#133 as timestamp) AS ends_at#136]
+                        :                                            +- *(3) Filter ((isnotnull(cast(starts_at_local#132 as timestamp)) AND isnotnull(cast(ends_at_local#133 as timestamp))) AND isnotnull(promo_code#127))
+                        :                                               +- FileScan csv [promo_code#127,category#129,starts_at_local#132,ends_at_local#133] Batched: false, DataFilters: [isnotnull(cast(starts_at_local#132 as timestamp)), isnotnull(cast(ends_at_local#133 as timestamp..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/promotions.csv], PartitionFilters: [], PushedFilters: [IsNotNull(promo_code)], ReadSchema: struct<promo_code:string,category:string,starts_at_local:string,ends_at_local:string>
+                        +- BroadcastQueryStage 11
+                           +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=1432]
+                              +- *(14) HashAggregate(keys=[promo_code#146], functions=[sum(revenue#90), count(distinct order_id#30)], output=[promo_code#146, orders#112L, revenue_ghs#113])
+                                 +- AQEShuffleRead coalesced
+                                    +- ShuffleQueryStage 9
+                                       +- Exchange hashpartitioning(promo_code#146, 200), ENSURE_REQUIREMENTS, [plan_id=1265]
+                                          +- *(12) HashAggregate(keys=[promo_code#146], functions=[merge_sum(revenue#90), partial_count(distinct order_id#30)], output=[promo_code#146, sum#176, count#179L])
+                                             +- *(12) HashAggregate(keys=[promo_code#146, order_id#30], functions=[merge_sum(revenue#90)], output=[promo_code#146, order_id#30, sum#176])
+                                                +- AQEShuffleRead coalesced
+                                                   +- ShuffleQueryStage 8
+                                                      +- Exchange hashpartitioning(promo_code#146, order_id#30, 200), ENSURE_REQUIREMENTS, [plan_id=1098]
+                                                         +- *(11) HashAggregate(keys=[promo_code#146, order_id#30], functions=[partial_sum(revenue#90)], output=[promo_code#146, order_id#30, sum#176])
+                                                            +- *(11) Project [order_id#30, revenue#90, promo_code#146]
+                                                               +- *(11) BroadcastHashJoin [cast(order_ts#89 as date)], [join_date#156], Inner, BuildRight, (((order_ts#89 >= starts_at#154) AND (order_ts#89 < ends_at#155)) AND ((category#148 = ALL) OR (category#140 = category#148))), false
+                                                                  :- *(11) Project [order_id#30, order_ts#89, revenue#90, category#140]
+                                                                  :  +- *(11) BroadcastHashJoin [product_id#33], [product_id#138], LeftOuter, BuildRight, false
+                                                                  :     :- Union
+                                                                  :     :  :- *(9) Project [order_id#30, product_id#33, cast(order_ts#38 as timestamp) AS order_ts#89, ((cast(quantity#34 as double) * cast(unit_price_ghs#35 as double)) - cast(discount_ghs#36 as double)) AS revenue#90]
+                                                                  :     :  :  +- *(9) Filter ((isnull(status#41) OR NOT (status#41 = cancelled)) AND isnotnull(cast(order_ts#38 as timestamp)))
+                                                                  :     :  :     +- *(9) ColumnarToRow
+                                                                  :     :  :        +- FileScan parquet [order_id#30,product_id#33,quantity#34,unit_price_ghs#35,discount_ghs#36,order_ts#38,status#41,export_date#43] Batched: true, DataFilters: [(isnull(status#41) OR NOT (status#41 = cancelled)), isnotnull(cast(order_ts#38 as timestamp))], Format: Parquet, Location: InMemoryFileIndex(9 paths)[file:/home/jovyan/data/history/orders/export_date=2024-11-02/part-0000..., PartitionFilters: [], PushedFilters: [Or(IsNull(status),Not(EqualTo(status,cancelled)))], ReadSchema: struct<order_id:string,product_id:int,quantity:int,unit_price_ghs:decimal(12,2),discount_ghs:deci...
+                                                                  :     :  +- *(10) Project [order_id#46, product_id#49, cast(order_ts#54 as timestamp) AS order_ts#91, ((cast(quantity#50 as double) * cast(unit_price_ghs#51 as double)) - cast(discount_ghs#52 as double)) AS revenue#92]
+                                                                  :     :     +- *(10) Filter ((isnull(status#57) OR NOT (status#57 = cancelled)) AND isnotnull(cast(order_ts#54 as timestamp)))
+                                                                  :     :        +- *(10) ColumnarToRow
+                                                                  :     :           +- FileScan parquet [order_id#46,product_id#49,quantity#50,unit_price_ghs#51,discount_ghs#52,order_ts#54,status#57,export_date#59] Batched: true, DataFilters: [(isnull(status#57) OR NOT (status#57 = cancelled)), isnotnull(cast(order_ts#54 as timestamp))], Format: Parquet, Location: InMemoryFileIndex(16 paths)[file:/home/jovyan/data/history/orders/export_date=2025-08-02/part-000..., PartitionFilters: [], PushedFilters: [Or(IsNull(status),Not(EqualTo(status,cancelled)))], ReadSchema: struct<order_id:string,product_id:int,quantity:int,unit_price_ghs:decimal(12,2),discount_ghs:deci...
+                                                                  :     +- BroadcastQueryStage 4
+                                                                  :        +- ReusedExchange [product_id#138, category#140], BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=346]
+                                                                  +- BroadcastQueryStage 6
+                                                                     +- ReusedExchange [promo_code#146, category#148, starts_at#154, ends_at#155, join_date#156], BroadcastExchange HashedRelationBroadcastMode(List(input[4, date, false]),false), [plan_id=361]
++- == Initial Plan ==
+   Sort [promo_code#69 ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(promo_code#69 ASC NULLS FIRST, 200), ENSURE_REQUIREMENTS, [plan_id=222]
+      +- Project [promo_code#69, category#71, starts_at#93, views#159L, cart_adds#160L, purchases#161L, orders#162L, revenue_ghs#164, CASE WHEN (views#159L > 0) THEN bround((cast(purchases#161L as double) / cast(views#159L as double)), 4) END AS view_to_buy#165]
+         +- Project [promo_code#69, category#71, starts_at#93, coalesce(views#97L, 0) AS views#159L, coalesce(cart_adds#98L, 0) AS cart_adds#160L, coalesce(purchases#99L, 0) AS purchases#161L, coalesce(orders#112L, 0) AS orders#162L, bround(coalesce(nanvl(revenue_ghs#113, null), 0.0), 2) AS revenue_ghs#164]
+            +- SortMergeJoin [promo_code#69], [promo_code#146], LeftOuter
+               :- Project [promo_code#69, category#71, starts_at#93, views#97L, cart_adds#98L, purchases#99L]
+               :  +- SortMergeJoin [promo_code#69], [promo_code#127], LeftOuter
+               :     :- Sort [promo_code#69 ASC NULLS FIRST], false, 0
+               :     :  +- Exchange hashpartitioning(promo_code#69, 200), ENSURE_REQUIREMENTS, [plan_id=195]
+               :     :     +- Project [promo_code#69, category#71, cast(starts_at_local#74 as timestamp) AS starts_at#93]
+               :     :        +- FileScan csv [promo_code#69,category#71,starts_at_local#74] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/promotions.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<promo_code:string,category:string,starts_at_local:string>
+               :     +- Sort [promo_code#127 ASC NULLS FIRST], false, 0
+               :        +- HashAggregate(keys=[promo_code#127], functions=[count(if (NOT _common_expr_0#166) null else _common_expr_0#166), count(if (NOT _common_expr_1#167) null else _common_expr_1#167), count(if (NOT _common_expr_2#168) null else _common_expr_2#168)], output=[promo_code#127, views#97L, cart_adds#98L, purchases#99L])
+               :           +- Exchange hashpartitioning(promo_code#127, 200), ENSURE_REQUIREMENTS, [plan_id=191]
+               :              +- HashAggregate(keys=[promo_code#127], functions=[partial_count(if (NOT _common_expr_0#166) null else _common_expr_0#166), partial_count(if (NOT _common_expr_1#167) null else _common_expr_1#167), partial_count(if (NOT _common_expr_2#168) null else _common_expr_2#168)], output=[promo_code#127, count#172L, count#173L, count#174L])
+               :                 +- Project [promo_code#127, (event_type#4 = page_view) AS _common_expr_0#166, (event_type#4 = cart_add) AS _common_expr_1#167, (event_type#4 = purchase) AS _common_expr_2#168]
+               :                    +- BroadcastHashJoin [cast(event_ts#87 as date)], [join_date#96], Inner, BuildRight, (((event_ts#87 >= starts_at#135) AND (event_ts#87 < ends_at#136)) AND ((category#129 = ALL) OR (category#64 = category#129))), false
+               :                       :- Project [event_type#4, event_ts#87, category#64]
+               :                       :  +- BroadcastHashJoin [product_id#3], [product_id#62], LeftOuter, BuildRight, false
+               :                       :     :- Union
+               :                       :     :  :- Project [product_id#3, event_type#4, cast(event_ts#5 as timestamp) AS event_ts#87]
+               :                       :     :  :  +- Filter (event_type#4 IN (page_view,cart_add,purchase) AND isnotnull(cast(event_ts#5 as timestamp)))
+               :                       :     :  :     +- FileScan parquet [product_id#3,event_type#4,event_ts#5,year#11,month#12] Batched: true, DataFilters: [event_type#4 IN (page_view,cart_add,purchase), isnotnull(cast(event_ts#5 as timestamp))], Format: Parquet, Location: InMemoryFileIndex(30 paths)[file:/home/jovyan/data/history/clickstream/year=2024/month=09/part-00..., PartitionFilters: [], PushedFilters: [In(event_type, [cart_add,page_view,purchase])], ReadSchema: struct<product_id:int,event_type:string,event_ts:timestamp_ntz>
+               :                       :     :  +- Project [product_id#18, event_type#19, event_ts#20]
+               :                       :     :     +- Filter (event_type#19 IN (page_view,cart_add,purchase) AND isnotnull(event_ts#20))
+               :                       :     :        +- FileScan parquet [product_id#18,event_type#19,event_ts#20,ingest_date#27] Batched: true, DataFilters: [event_type#19 IN (page_view,cart_add,purchase), isnotnull(event_ts#20)], Format: Parquet, Location: InMemoryFileIndex(9199 paths)[file:/home/jovyan/data/history/clickstream/ingest_date=2025-07-13/m..., PartitionFilters: [], PushedFilters: [In(event_type, [cart_add,page_view,purchase]), IsNotNull(event_ts)], ReadSchema: struct<product_id:int,event_type:string,event_ts:timestamp>
+               :                       :     +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=182]
+               :                       :        +- Filter isnotnull(product_id#62)
+               :                       :           +- FileScan parquet [product_id#62,category#64] Batched: true, DataFilters: [isnotnull(product_id#62)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/products.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(product_id)], ReadSchema: struct<product_id:int,category:string>
+               :                       +- BroadcastExchange HashedRelationBroadcastMode(List(input[4, date, false]),false), [plan_id=186]
+               :                          +- Generate explode(sequence(cast(starts_at#135 as date), cast(ends_at#136 + INTERVAL '-00.000001' SECOND as date), None, Some(UTC))), [promo_code#127, category#129, starts_at#135, ends_at#136], false, [join_date#96]
+               :                             +- Project [promo_code#127, category#129, cast(starts_at_local#132 as timestamp) AS starts_at#135, cast(ends_at_local#133 as timestamp) AS ends_at#136]
+               :                                +- Filter ((isnotnull(cast(starts_at_local#132 as timestamp)) AND isnotnull(cast(ends_at_local#133 as timestamp))) AND isnotnull(promo_code#127))
+               :                                   +- FileScan csv [promo_code#127,category#129,starts_at_local#132,ends_at_local#133] Batched: false, DataFilters: [isnotnull(cast(starts_at_local#132 as timestamp)), isnotnull(cast(ends_at_local#133 as timestamp..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/promotions.csv], PartitionFilters: [], PushedFilters: [IsNotNull(promo_code)], ReadSchema: struct<promo_code:string,category:string,starts_at_local:string,ends_at_local:string>
+               +- Sort [promo_code#146 ASC NULLS FIRST], false, 0
+                  +- HashAggregate(keys=[promo_code#146], functions=[sum(revenue#90), count(distinct order_id#30)], output=[promo_code#146, orders#112L, revenue_ghs#113])
+                     +- Exchange hashpartitioning(promo_code#146, 200), ENSURE_REQUIREMENTS, [plan_id=213]
+                        +- HashAggregate(keys=[promo_code#146], functions=[merge_sum(revenue#90), partial_count(distinct order_id#30)], output=[promo_code#146, sum#176, count#179L])
+                           +- HashAggregate(keys=[promo_code#146, order_id#30], functions=[merge_sum(revenue#90)], output=[promo_code#146, order_id#30, sum#176])
+                              +- Exchange hashpartitioning(promo_code#146, order_id#30, 200), ENSURE_REQUIREMENTS, [plan_id=209]
+                                 +- HashAggregate(keys=[promo_code#146, order_id#30], functions=[partial_sum(revenue#90)], output=[promo_code#146, order_id#30, sum#176])
+                                    +- Project [order_id#30, revenue#90, promo_code#146]
+                                       +- BroadcastHashJoin [cast(order_ts#89 as date)], [join_date#156], Inner, BuildRight, (((order_ts#89 >= starts_at#154) AND (order_ts#89 < ends_at#155)) AND ((category#148 = ALL) OR (category#140 = category#148))), false
+                                          :- Project [order_id#30, order_ts#89, revenue#90, category#140]
+                                          :  +- BroadcastHashJoin [product_id#33], [product_id#138], LeftOuter, BuildRight, false
+                                          :     :- Union
+                                          :     :  :- Project [order_id#30, product_id#33, cast(order_ts#38 as timestamp) AS order_ts#89, ((cast(quantity#34 as double) * cast(unit_price_ghs#35 as double)) - cast(discount_ghs#36 as double)) AS revenue#90]
+                                          :     :  :  +- Filter ((isnull(status#41) OR NOT (status#41 = cancelled)) AND isnotnull(cast(order_ts#38 as timestamp)))
+                                          :     :  :     +- FileScan parquet [order_id#30,product_id#33,quantity#34,unit_price_ghs#35,discount_ghs#36,order_ts#38,status#41,export_date#43] Batched: true, DataFilters: [(isnull(status#41) OR NOT (status#41 = cancelled)), isnotnull(cast(order_ts#38 as timestamp))], Format: Parquet, Location: InMemoryFileIndex(9 paths)[file:/home/jovyan/data/history/orders/export_date=2024-11-02/part-0000..., PartitionFilters: [], PushedFilters: [Or(IsNull(status),Not(EqualTo(status,cancelled)))], ReadSchema: struct<order_id:string,product_id:int,quantity:int,unit_price_ghs:decimal(12,2),discount_ghs:deci...
+                                          :     :  +- Project [order_id#46, product_id#49, cast(order_ts#54 as timestamp) AS order_ts#91, ((cast(quantity#50 as double) * cast(unit_price_ghs#51 as double)) - cast(discount_ghs#52 as double)) AS revenue#92]
+                                          :     :     +- Filter ((isnull(status#57) OR NOT (status#57 = cancelled)) AND isnotnull(cast(order_ts#54 as timestamp)))
+                                          :     :        +- FileScan parquet [order_id#46,product_id#49,quantity#50,unit_price_ghs#51,discount_ghs#52,order_ts#54,status#57,export_date#59] Batched: true, DataFilters: [(isnull(status#57) OR NOT (status#57 = cancelled)), isnotnull(cast(order_ts#54 as timestamp))], Format: Parquet, Location: InMemoryFileIndex(16 paths)[file:/home/jovyan/data/history/orders/export_date=2025-08-02/part-000..., PartitionFilters: [], PushedFilters: [Or(IsNull(status),Not(EqualTo(status,cancelled)))], ReadSchema: struct<order_id:string,product_id:int,quantity:int,unit_price_ghs:decimal(12,2),discount_ghs:deci...
+                                          :     +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=200]
+                                          :        +- Filter isnotnull(product_id#138)
+                                          :           +- FileScan parquet [product_id#138,category#140] Batched: true, DataFilters: [isnotnull(product_id#138)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/products.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(product_id)], ReadSchema: struct<product_id:int,category:string>
+                                          +- BroadcastExchange HashedRelationBroadcastMode(List(input[4, date, false]),false), [plan_id=204]
+                                             +- Generate explode(sequence(cast(starts_at#154 as date), cast(ends_at#155 + INTERVAL '-00.000001' SECOND as date), None, Some(UTC))), [promo_code#146, category#148, starts_at#154, ends_at#155], false, [join_date#156]
+                                                +- Project [promo_code#146, category#148, cast(starts_at_local#151 as timestamp) AS starts_at#154, cast(ends_at_local#152 as timestamp) AS ends_at#155]
+                                                   +- Filter ((isnotnull(cast(starts_at_local#151 as timestamp)) AND isnotnull(cast(ends_at_local#152 as timestamp))) AND isnotnull(promo_code#146))
+                                                      +- FileScan csv [promo_code#146,category#148,starts_at_local#151,ends_at_local#152] Batched: false, DataFilters: [isnotnull(cast(starts_at_local#151 as timestamp)), isnotnull(cast(ends_at_local#152 as timestamp..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/home/jovyan/data/history/reference/promotions.csv], PartitionFilters: [], PushedFilters: [IsNotNull(promo_code)], ReadSchema: struct<promo_code:string,category:string,starts_at_local:string,ends_at_local:string>

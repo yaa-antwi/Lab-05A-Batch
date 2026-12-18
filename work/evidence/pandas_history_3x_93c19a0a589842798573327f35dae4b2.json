@@ -1,0 +1,24 @@
+{
+  "run_id": "93c19a0a589842798573327f35dae4b2",
+  "dataset": "/home/jovyan/data/history_3x",
+  "started_at": "2026-12-18T15:06:59.540373+00:00",
+  "cpu_limit": 2,
+  "memory_limit_bytes": 2147483648,
+  "swap_limit_bytes": 0,
+  "command": [
+    "/opt/conda/bin/python",
+    "/home/jovyan/baseline/analyst_promo_report.py",
+    "--data",
+    "/home/jovyan/data/history_3x",
+    "--out",
+    "/home/jovyan/work/evidence/pandas_history_3x_93c19a0a589842798573327f35dae4b2.csv"
+  ],
+  "status": "OOM_KILLED",
+  "peak_memory_bytes": 2147483648,
+  "elapsed_seconds": 11.781,
+  "finished_at": "2026-12-18T15:07:11.332958+00:00",
+  "peak_memory_mib": 2048.0,
+  "exit_code": -9,
+  "oom_kills": 1,
+  "report_exists": false
+}

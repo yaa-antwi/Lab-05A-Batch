@@ -1,0 +1,314 @@
+﻿[
+    {
+        "Id": "76c6332bcb2a5923359af69147b46e7089850c1ff483cf23f5c919ad44c5c0d9",
+        "Created": "2026-12-18T14:11:20.355496907Z",
+        "Path": "python",
+        "Args": [
+            "/home/jovyan/baseline/analyst_promo_report.py",
+            "--data",
+            "/home/jovyan/data/history",
+            "--out",
+            "/home/jovyan/work/baseline_report.csv"
+        ],
+        "State": {
+            "Status": "exited",
+            "Running": false,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": true,
+            "Dead": false,
+            "Pid": 0,
+            "ExitCode": 137,
+            "Error": "",
+            "StartedAt": "2026-12-18T14:11:20.462674345Z",
+            "FinishedAt": "2026-12-18T14:11:43.609094055Z",
+            "Health": {
+                "Status": "unhealthy",
+                "FailingStreak": 7,
+                "Log": [
+                    {
+                        "Start": "2026-12-18T14:11:30.008686097Z",
+                        "End": "2026-12-18T14:11:30.30944573Z",
+                        "ExitCode": 1,
+                        "Output": "Traceback (most recent call last):\n  File \"/etc/jupyter/docker_healthcheck.py\", line 27, in \u003cmodule\u003e\n    json_file = next(runtime_dir.glob(\"*server-*.json\"))\nStopIteration\n"
+                    },
+                    {
+                        "Start": "2026-12-18T14:11:33.310537583Z",
+                        "End": "2026-12-18T14:11:33.52808733Z",
+                        "ExitCode": 1,
+                        "Output": "Traceback (most recent call last):\n  File \"/etc/jupyter/docker_healthcheck.py\", line 27, in \u003cmodule\u003e\n    json_file = next(runtime_dir.glob(\"*server-*.json\"))\nStopIteration\n"
+                    },
+                    {
+                        "Start": "2026-12-18T14:11:36.528840282Z",
+                        "End": "2026-12-18T14:11:36.801821771Z",
+                        "ExitCode": 1,
+                        "Output": "Traceback (most recent call last):\n  File \"/etc/jupyter/docker_healthcheck.py\", line 27, in \u003cmodule\u003e\n    json_file = next(runtime_dir.glob(\"*server-*.json\"))\nStopIteration\n"
+                    },
+                    {
+                        "Start": "2026-12-18T14:11:39.803308028Z",
+                        "End": "2026-12-18T14:11:40.066686362Z",
+                        "ExitCode": 1,
+                        "Output": "Traceback (most recent call last):\n  File \"/etc/jupyter/docker_healthcheck.py\", line 27, in \u003cmodule\u003e\n    json_file = next(runtime_dir.glob(\"*server-*.json\"))\nStopIteration\n"
+                    },
+                    {
+                        "Start": "2026-12-18T14:11:43.067591816Z",
+                        "End": "2026-12-18T14:11:43.52019128Z",
+                        "ExitCode": 1,
+                        "Output": "Traceback (most recent call last):\n  File \"/etc/jupyter/docker_healthcheck.py\", line 27, in \u003cmodule\u003e\n    json_file = next(runtime_dir.glob(\"*server-*.json\"))\nStopIteration\n"
+                    }
+                ]
+            }
+        },
+        "Image": "sha256:edec05f88e1ef33b2b13fb7a28b31a9aa6c0029ac07097f62fd95a726fd04c59",
+        "ResolvConfPath": "/var/lib/docker/containers/76c6332bcb2a5923359af69147b46e7089850c1ff483cf23f5c919ad44c5c0d9/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/76c6332bcb2a5923359af69147b46e7089850c1ff483cf23f5c919ad44c5c0d9/hostname",
+        "HostsPath": "/var/lib/docker/containers/76c6332bcb2a5923359af69147b46e7089850c1ff483cf23f5c919ad44c5c0d9/hosts",
+        "LogPath": "",
+        "Name": "/pandas-baseline-test",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "C:\\Users\\YaaAntwi\\Documents\\Lab-05A-Batch\\work:/home/jovyan/work:rw",
+                "lab-05a-batch_kk-data:/home/jovyan/data:ro",
+                "/run/desktop/mnt/host/c/Users/YaaAntwi/Documents/Lab-05A-Batch/analyst_promo_report.py:/home/jovyan/baseline/analyst_promo_report.py:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "lab-05a-batch_default",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 2147483648,
+            "NanoCpus": 2000000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 2147483648,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "lab-05a-batch_kk-data",
+                "Source": "/var/lib/docker/volumes/lab-05a-batch_kk-data/_data",
+                "Destination": "/home/jovyan/data",
+                "Driver": "local",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": ""
+            },
+            {
+                "Type": "bind",
+                "Source": "C:\\Users\\YaaAntwi\\Documents\\Lab-05A-Batch\\work",
+                "Destination": "/home/jovyan/work",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/run/desktop/mnt/host/c/Users/YaaAntwi/Documents/Lab-05A-Batch/analyst_promo_report.py",
+                "Destination": "/home/jovyan/baseline/analyst_promo_report.py",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "76c6332bcb2a",
+            "Domainname": "",
+            "User": "1000",
+            "AttachStdin": true,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "4040/tcp": {},
+                "8888/tcp": {}
+            },
+            "Tty": true,
+            "OpenStdin": true,
+            "StdinOnce": true,
+            "Env": [
+                "PATH=/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/spark/bin",
+                "DEBIAN_FRONTEND=noninteractive",
+                "CONDA_DIR=/opt/conda",
+                "SHELL=/bin/bash",
+                "NB_USER=jovyan",
+                "NB_UID=1000",
+                "NB_GID=100",
+                "LC_ALL=C.UTF-8",
+                "LANG=C.UTF-8",
+                "LANGUAGE=C.UTF-8",
+                "HOME=/home/jovyan",
+                "JUPYTER_PORT=8888",
+                "SPARK_HOME=/usr/local/spark",
+                "SPARK_OPTS=--driver-java-options=-Xms1024M --driver-java-options=-Xmx4096M --driver-java-options=-Dlog4j.logLevel=info"
+            ],
+            "Cmd": [
+                "/home/jovyan/baseline/analyst_promo_report.py",
+                "--data",
+                "/home/jovyan/data/history",
+                "--out",
+                "/home/jovyan/work/baseline_report.csv"
+            ],
+            "Healthcheck": {
+                "Test": [
+                    "CMD-SHELL",
+                    "/etc/jupyter/docker_healthcheck.py || exit 1"
+                ],
+                "Interval": 3000000000,
+                "Timeout": 1000000000,
+                "StartPeriod": 3000000000,
+                "Retries": 3
+            },
+            "Image": "quay.io/jupyter/pyspark-notebook:2026-07-13",
+            "Volumes": null,
+            "WorkingDir": "/home/jovyan/work",
+            "Entrypoint": [
+                "python"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "fc0f8801c9efc417e3328d8eeaf3f7b1ab9f0f8696271cc29ddca4608c3a493e",
+                "com.docker.compose.depends_on": "",
+                "com.docker.compose.image": "sha256:95122aedfb844c8d5e9171b9602290580e26996b72c798cae268470ded5ef1c9",
+                "com.docker.compose.oneoff": "True",
+                "com.docker.compose.project": "lab-05a-batch",
+                "com.docker.compose.project.config_files": "C:\\Users\\YaaAntwi\\Documents\\Lab-05A-Batch\\docker-compose.yml",
+                "com.docker.compose.project.working_dir": "C:\\Users\\YaaAntwi\\Documents\\Lab-05A-Batch",
+                "com.docker.compose.service": "pandas",
+                "com.docker.compose.slug": "044c539ca5b5a0b7aea6a8b0815df3372c768bfee9f3cb96abc219c239c9b087",
+                "com.docker.compose.version": "5.7.1",
+                "maintainer": "Jupyter Project \u003cjupyter@googlegroups.com\u003e",
+                "org.opencontainers.image.version": "24.04"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "",
+            "SandboxKey": "",
+            "Ports": {},
+            "Networks": {
+                "lab-05a-batch_default": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "pandas-baseline-test"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "48ecff57a5776e478359291f926d06ff62941dfc8ce24c15e41f8e3bcec11c8d",
+                    "EndpointID": "",
+                    "Gateway": "",
+                    "IPAddress": "",
+                    "MacAddress": "",
+                    "IPPrefixLen": 0,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "pandas-baseline-test",
+                        "76c6332bcb2a"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:95122aedfb844c8d5e9171b9602290580e26996b72c798cae268470ded5ef1c9",
+            "size": 9002,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

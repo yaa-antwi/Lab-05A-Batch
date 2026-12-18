@@ -1,0 +1,24 @@
+{
+  "run_id": "8e6a7c6bb4d7496886a21a02f9f8d7eb",
+  "dataset": "/home/jovyan/data/benchmark_005",
+  "started_at": "2026-12-18T14:33:29.296443+00:00",
+  "cpu_limit": 2,
+  "memory_limit_bytes": 2147483648,
+  "swap_limit_bytes": 0,
+  "command": [
+    "/opt/conda/bin/python",
+    "/home/jovyan/baseline/analyst_promo_report.py",
+    "--data",
+    "/home/jovyan/data/benchmark_005",
+    "--out",
+    "/home/jovyan/work/evidence/pandas_benchmark_005_8e6a7c6bb4d7496886a21a02f9f8d7eb.csv"
+  ],
+  "status": "OOM_KILLED",
+  "peak_memory_bytes": 2147483648,
+  "elapsed_seconds": 35.443,
+  "finished_at": "2026-12-18T14:34:04.752200+00:00",
+  "peak_memory_mib": 2048.0,
+  "exit_code": -9,
+  "oom_kills": 1,
+  "report_exists": false
+}
