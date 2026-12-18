@@ -1,0 +1,226 @@
+{
+  "run_id": "protect_5b_6be59bb853974f6eb91932dfe8ea0d35",
+  "started_at": "2026-12-18T13:11:05.805327+00:00",
+  "apply": true,
+  "tag": "module_5b_baseline",
+  "status": "SUCCESS",
+  "created": [
+    "lake.curated.fact_clickstream_event",
+    "lake.curated.fact_order_line_original",
+    "lake.curated.fact_order_line_corrected",
+    "lake.curated.finance_correction_audit",
+    "lake.curated.dim_product",
+    "lake.curated.dim_promotion",
+    "lake.curated.source_reconciliation_counts",
+    "lake.curated.source_exceptions",
+    "lake.curated.fact_promotion_performance"
+  ],
+  "baseline_sha256": "826a9eb91c4810473505036d4db6ae350e8e973081672dbc477e17bccddf7383",
+  "targets": {
+    "lake.curated.fact_clickstream_event": "5722477216298672572",
+    "lake.curated.fact_order_line_original": "5768927378473089144",
+    "lake.curated.fact_order_line_corrected": "8902756748379442050",
+    "lake.curated.finance_correction_audit": "1406441178470895542",
+    "lake.curated.dim_product": "1148888691938865054",
+    "lake.curated.dim_promotion": "1102103681111503652",
+    "lake.curated.source_reconciliation_counts": "1709924908344396283",
+    "lake.curated.source_exceptions": "7101190170818128627",
+    "lake.curated.fact_promotion_performance": "8765383268677351757"
+  },
+  "reconciliation_file": "2026-12-18_115624_553843_handover_reconciliation.json",
+  "handover_status": "PENDING_APPROVAL",
+  "preflight": {
+    "lake.curated.fact_clickstream_event": {
+      "main": "5722477216298672572",
+      "target": "5722477216298672572",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.fact_order_line_original": {
+      "main": "5768927378473089144",
+      "target": "5768927378473089144",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.fact_order_line_corrected": {
+      "main": "8902756748379442050",
+      "target": "8902756748379442050",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.finance_correction_audit": {
+      "main": "1406441178470895542",
+      "target": "1406441178470895542",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.dim_product": {
+      "main": "1148888691938865054",
+      "target": "1148888691938865054",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.dim_promotion": {
+      "main": "1102103681111503652",
+      "target": "1102103681111503652",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.source_reconciliation_counts": {
+      "main": "1709924908344396283",
+      "target": "1709924908344396283",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.source_exceptions": {
+      "main": "7101190170818128627",
+      "target": "7101190170818128627",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    },
+    "lake.curated.fact_promotion_performance": {
+      "main": "8765383268677351757",
+      "target": "8765383268677351757",
+      "tag": null,
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "CREATE"
+    }
+  },
+  "verified": {
+    "lake.curated.fact_clickstream_event": {
+      "main": "5722477216298672572",
+      "target": "5722477216298672572",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 5722477216298672572,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.fact_order_line_original": {
+      "main": "5768927378473089144",
+      "target": "5768927378473089144",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 5768927378473089144,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.fact_order_line_corrected": {
+      "main": "8902756748379442050",
+      "target": "8902756748379442050",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 8902756748379442050,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.finance_correction_audit": {
+      "main": "1406441178470895542",
+      "target": "1406441178470895542",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 1406441178470895542,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.dim_product": {
+      "main": "1148888691938865054",
+      "target": "1148888691938865054",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 1148888691938865054,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.dim_promotion": {
+      "main": "1102103681111503652",
+      "target": "1102103681111503652",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 1102103681111503652,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.source_reconciliation_counts": {
+      "main": "1709924908344396283",
+      "target": "1709924908344396283",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 1709924908344396283,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.source_exceptions": {
+      "main": "7101190170818128627",
+      "target": "7101190170818128627",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 7101190170818128627,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    },
+    "lake.curated.fact_promotion_performance": {
+      "main": "8765383268677351757",
+      "target": "8765383268677351757",
+      "tag": {
+        "name": "module_5b_baseline",
+        "type": "TAG",
+        "snapshot_id": 8765383268677351757,
+        "max_reference_age_in_ms": null,
+        "min_snapshots_to_keep": null,
+        "max_snapshot_age_in_ms": null
+      },
+      "effective_max_ref_age_ms": 9223372036854775807,
+      "action": "KEEP"
+    }
+  },
+  "finished_at": "2026-12-18T13:11:26.898181+00:00"
+}

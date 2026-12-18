@@ -1,0 +1,3393 @@
+{
+  "run_id": "evolution_inspect_94687b105301420783067cf08fd94e56",
+  "status": "SUCCESS",
+  "started_utc": "2026-12-18T13:40:25.000788+00:00",
+  "main_snapshots": {
+    "lake.curated.fact_clickstream_event": "5722477216298672572",
+    "lake.curated.fact_order_line_original": "5768927378473089144",
+    "lake.curated.fact_order_line_corrected": "8902756748379442050",
+    "lake.curated.finance_correction_audit": "1406441178470895542",
+    "lake.curated.source_reconciliation_counts": "1709924908344396283",
+    "lake.curated.source_exceptions": "7101190170818128627",
+    "lake.curated.dim_product": "1148888691938865054",
+    "lake.curated.dim_promotion": "1102103681111503652",
+    "lake.curated.fact_promotion_performance": "8583197818151556329"
+  },
+  "expected_tags": {
+    "lake.curated.fact_clickstream_event": "5722477216298672572",
+    "lake.curated.fact_order_line_original": "5768927378473089144",
+    "lake.curated.fact_order_line_corrected": "8902756748379442050",
+    "lake.curated.finance_correction_audit": "1406441178470895542",
+    "lake.curated.source_reconciliation_counts": "1709924908344396283",
+    "lake.curated.source_exceptions": "7101190170818128627",
+    "lake.curated.dim_product": "1148888691938865054",
+    "lake.curated.dim_promotion": "1102103681111503652",
+    "lake.curated.fact_promotion_performance": "8765383268677351757"
+  },
+  "layouts": {
+    "fact_clickstream_event": {
+      "uuid": "1e6ebc7d-17dd-43b7-a694-c30a8aa97b76",
+      "timeline": [
+        {
+          "version": 1,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-15T15:16:30.788000+00:00",
+          "reason_id": null,
+          "snapshot": "3855175797951320588"
+        },
+        {
+          "version": 2,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T08:11:24.187000+00:00",
+          "reason_id": null,
+          "snapshot": "1673610967224219108"
+        },
+        {
+          "version": 3,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:03:47.893000+00:00",
+          "reason_id": null,
+          "snapshot": "9048649116464387852"
+        },
+        {
+          "version": 4,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:45:34.809000+00:00",
+          "reason_id": null,
+          "snapshot": "2418011368094822790"
+        },
+        {
+          "version": 5,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T10:09:59.967000+00:00",
+          "reason_id": null,
+          "snapshot": "2418011368094822790"
+        },
+        {
+          "version": 6,
+          "schema_id": 2,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T10:10:00.067000+00:00",
+          "reason_id": null,
+          "snapshot": "2418011368094822790"
+        },
+        {
+          "version": 7,
+          "schema_id": 3,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T10:10:00.119000+00:00",
+          "reason_id": null,
+          "snapshot": "2418011368094822790"
+        },
+        {
+          "version": 8,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T10:10:00.159000+00:00",
+          "reason_id": null,
+          "snapshot": "2418011368094822790"
+        },
+        {
+          "version": 9,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T11:28:29.986000+00:00",
+          "reason_id": null,
+          "snapshot": "3173626315723804994"
+        },
+        {
+          "version": 10,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:12:35.496000+00:00",
+          "reason_id": null,
+          "snapshot": "6457948374598926925"
+        },
+        {
+          "version": 11,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:45:43.555000+00:00",
+          "reason_id": null,
+          "snapshot": "808863797624010141"
+        },
+        {
+          "version": 12,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T16:27:53.874000+00:00",
+          "reason_id": null,
+          "snapshot": "4916395168176800650"
+        },
+        {
+          "version": 13,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T13:29:00.756000+00:00",
+          "reason_id": null,
+          "snapshot": "7896318223022150314"
+        },
+        {
+          "version": 14,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T14:15:21.900000+00:00",
+          "reason_id": null,
+          "snapshot": "7920727099985682702"
+        },
+        {
+          "version": 15,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:20:55.868000+00:00",
+          "reason_id": null,
+          "snapshot": "5656458820350352883"
+        },
+        {
+          "version": 16,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:56:42.842000+00:00",
+          "reason_id": null,
+          "snapshot": "7600038123786685158"
+        },
+        {
+          "version": 17,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:32:05.287000+00:00",
+          "reason_id": null,
+          "snapshot": "2239323287086365278"
+        },
+        {
+          "version": 18,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:41:10.618000+00:00",
+          "reason_id": null,
+          "snapshot": "5275651226386924141"
+        },
+        {
+          "version": 19,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:46:32.196000+00:00",
+          "reason_id": null,
+          "snapshot": "5722477216298672572"
+        },
+        {
+          "version": 20,
+          "schema_id": 4,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T13:11:19.184000+00:00",
+          "reason_id": null,
+          "snapshot": "5722477216298672572"
+        }
+      ],
+      "missing_versions": [],
+      "starts_at_v1": true,
+      "schemas": [
+        {
+          "type": "struct",
+          "schema-id": 0,
+          "fields": [
+            {
+              "id": 1,
+              "name": "event_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "session_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 3,
+              "name": "customer_id",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 4,
+              "name": "product_id",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 5,
+              "name": "event_type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 6,
+              "name": "event_ts",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 7,
+              "name": "price_ghs",
+              "required": false,
+              "type": "double"
+            },
+            {
+              "id": 8,
+              "name": "device",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "city",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 10,
+              "name": "referrer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 12,
+              "name": "year",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 13,
+              "name": "month",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 14,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 15,
+              "name": "source_system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 16,
+              "name": "event_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 17,
+              "name": "event_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 18,
+              "name": "price_pesewas",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 19,
+              "name": "app_version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 20,
+              "name": "ingest_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 21,
+              "name": "category",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "type": "struct",
+          "schema-id": 1,
+          "fields": [
+            {
+              "id": 1,
+              "name": "event_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "session_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 3,
+              "name": "customer_id",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 4,
+              "name": "product_id",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 5,
+              "name": "event_type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 6,
+              "name": "event_ts",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 7,
+              "name": "price_ghs",
+              "required": false,
+              "type": "double"
+            },
+            {
+              "id": 8,
+              "name": "device",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "city",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 10,
+              "name": "referrer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 13,
+              "name": "month",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 14,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 15,
+              "name": "source_system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 16,
+              "name": "event_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 17,
+              "name": "event_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 18,
+              "name": "price_pesewas",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 19,
+              "name": "app_version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 20,
+              "name": "ingest_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 21,
+              "name": "category",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "type": "struct",
+          "schema-id": 2,
+          "fields": [
+            {
+              "id": 1,
+              "name": "event_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "session_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 3,
+              "name": "customer_id",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 4,
+              "name": "product_id",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 5,
+              "name": "event_type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 6,
+              "name": "event_ts",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 7,
+              "name": "price_ghs",
+              "required": false,
+              "type": "double"
+            },
+            {
+              "id": 8,
+              "name": "device",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "city",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 10,
+              "name": "referrer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 14,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 15,
+              "name": "source_system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 16,
+              "name": "event_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 17,
+              "name": "event_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 18,
+              "name": "price_pesewas",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 19,
+              "name": "app_version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 20,
+              "name": "ingest_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 21,
+              "name": "category",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "type": "struct",
+          "schema-id": 3,
+          "fields": [
+            {
+              "id": 1,
+              "name": "event_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "session_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 3,
+              "name": "customer_id",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 4,
+              "name": "product_id",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 5,
+              "name": "event_type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 6,
+              "name": "event_ts",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 7,
+              "name": "price_ghs",
+              "required": false,
+              "type": "double"
+            },
+            {
+              "id": 8,
+              "name": "device",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "city",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 10,
+              "name": "referrer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 14,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 15,
+              "name": "source_system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 16,
+              "name": "event_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 17,
+              "name": "event_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 19,
+              "name": "app_version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 20,
+              "name": "ingest_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 21,
+              "name": "category",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "type": "struct",
+          "schema-id": 4,
+          "fields": [
+            {
+              "id": 1,
+              "name": "event_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "session_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 3,
+              "name": "customer_id",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 4,
+              "name": "product_id",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 5,
+              "name": "event_type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 6,
+              "name": "event_ts",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 7,
+              "name": "price_ghs",
+              "required": false,
+              "type": "double"
+            },
+            {
+              "id": 8,
+              "name": "device",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "city",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 10,
+              "name": "referrer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 14,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 15,
+              "name": "source_system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 16,
+              "name": "event_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 17,
+              "name": "event_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 19,
+              "name": "app_version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 21,
+              "name": "category",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "specs": [
+        {
+          "spec-id": 0,
+          "fields": [
+            {
+              "name": "event_month",
+              "transform": "identity",
+              "source-id": 17,
+              "field-id": 1000
+            }
+          ]
+        }
+      ],
+      "sort_orders": [
+        {
+          "order-id": 0,
+          "fields": []
+        }
+      ],
+      "sort_id": 0,
+      "current_fields": {
+        "event_id": 1,
+        "session_id": 2,
+        "customer_id": 3,
+        "product_id": 4,
+        "event_type": 5,
+        "event_ts": 6,
+        "price_ghs": 7,
+        "device": 8,
+        "city": 9,
+        "referrer": 10,
+        "order_id": 11,
+        "source_file": 14,
+        "source_system": 15,
+        "event_date": 16,
+        "event_month": 17,
+        "app_version": 19,
+        "category": 21
+      },
+      "schema_id": 4,
+      "spec_id": 0,
+      "file_groups": [
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-09"
+          },
+          "files": 1,
+          "bytes": 74815406,
+          "smallest": 74815406,
+          "largest": 74815406
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-04"
+          },
+          "files": 1,
+          "bytes": 59652511,
+          "smallest": 59652511,
+          "largest": 59652511
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-08"
+          },
+          "files": 1,
+          "bytes": 76158051,
+          "smallest": 76158051,
+          "largest": 76158051
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-07"
+          },
+          "files": 1,
+          "bytes": 90419594,
+          "smallest": 90419594,
+          "largest": 90419594
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2024-11"
+          },
+          "files": 1,
+          "bytes": 54006536,
+          "smallest": 54006536,
+          "largest": 54006536
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-03"
+          },
+          "files": 1,
+          "bytes": 83004514,
+          "smallest": 83004514,
+          "largest": 83004514
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-02"
+          },
+          "files": 1,
+          "bytes": 73848338,
+          "smallest": 73848338,
+          "largest": 73848338
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-05"
+          },
+          "files": 1,
+          "bytes": 63260516,
+          "smallest": 63260516,
+          "largest": 63260516
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2024-12"
+          },
+          "files": 1,
+          "bytes": 79702781,
+          "smallest": 79702781,
+          "largest": 79702781
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2024-10"
+          },
+          "files": 1,
+          "bytes": 51127302,
+          "smallest": 51127302,
+          "largest": 51127302
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-04"
+          },
+          "files": 1,
+          "bytes": 81995339,
+          "smallest": 81995339,
+          "largest": 81995339
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-12"
+          },
+          "files": 2,
+          "bytes": 113275265,
+          "smallest": 44614794,
+          "largest": 68660471
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-10"
+          },
+          "files": 2,
+          "bytes": 75651105,
+          "smallest": 27041937,
+          "largest": 48609168
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-08"
+          },
+          "files": 2,
+          "bytes": 92022823,
+          "smallest": 20435068,
+          "largest": 71587755
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-05"
+          },
+          "files": 1,
+          "bytes": 86885066,
+          "smallest": 86885066,
+          "largest": 86885066
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-06"
+          },
+          "files": 1,
+          "bytes": 85142641,
+          "smallest": 85142641,
+          "largest": 85142641
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-07"
+          },
+          "files": 1,
+          "bytes": 66877102,
+          "smallest": 66877102,
+          "largest": 66877102
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-11"
+          },
+          "files": 1,
+          "bytes": 77686576,
+          "smallest": 77686576,
+          "largest": 77686576
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-01"
+          },
+          "files": 1,
+          "bytes": 52601305,
+          "smallest": 52601305,
+          "largest": 52601305
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-01"
+          },
+          "files": 1,
+          "bytes": 74917047,
+          "smallest": 74917047,
+          "largest": 74917047
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2026-09"
+          },
+          "files": 2,
+          "bytes": 90101009,
+          "smallest": 24019058,
+          "largest": 66081951
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-06"
+          },
+          "files": 1,
+          "bytes": 62144290,
+          "smallest": 62144290,
+          "largest": 62144290
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-03"
+          },
+          "files": 1,
+          "bytes": 59242467,
+          "smallest": 59242467,
+          "largest": 59242467
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "event_month": "2025-02"
+          },
+          "files": 2,
+          "bytes": 52326271,
+          "smallest": 1912849,
+          "largest": 50413422
+        }
+      ],
+      "month_field": "event_month",
+      "month_field_ok": true,
+      "live_spec_ids": [
+        0
+      ]
+    },
+    "fact_order_line_original": {
+      "uuid": "b3313e03-91cf-4ed2-8fcb-c3725be1ef8d",
+      "timeline": [
+        {
+          "version": 1,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-15T15:10:12.111000+00:00",
+          "reason_id": null,
+          "snapshot": "7261136874460543058"
+        },
+        {
+          "version": 2,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T08:11:26.142000+00:00",
+          "reason_id": null,
+          "snapshot": "5006496211638001400"
+        },
+        {
+          "version": 3,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:04:07.287000+00:00",
+          "reason_id": null,
+          "snapshot": "3047686611627460722"
+        },
+        {
+          "version": 4,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:45:52.059000+00:00",
+          "reason_id": null,
+          "snapshot": "9028238644595651525"
+        },
+        {
+          "version": 5,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T11:28:47.737000+00:00",
+          "reason_id": null,
+          "snapshot": "5243174019544827439"
+        },
+        {
+          "version": 6,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:12:55.264000+00:00",
+          "reason_id": null,
+          "snapshot": "3006651108576226197"
+        },
+        {
+          "version": 7,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:46:01.097000+00:00",
+          "reason_id": null,
+          "snapshot": "1832351799288354776"
+        },
+        {
+          "version": 8,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T16:27:57.257000+00:00",
+          "reason_id": null,
+          "snapshot": "3260185313494042467"
+        },
+        {
+          "version": 9,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T13:29:18.260000+00:00",
+          "reason_id": null,
+          "snapshot": "4119681760676072025"
+        },
+        {
+          "version": 10,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T14:15:40.494000+00:00",
+          "reason_id": null,
+          "snapshot": "6391469830084516048"
+        },
+        {
+          "version": 11,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:21:16.965000+00:00",
+          "reason_id": null,
+          "snapshot": "8458866385736338711"
+        },
+        {
+          "version": 12,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:57:04.706000+00:00",
+          "reason_id": null,
+          "snapshot": "1396135934880158169"
+        },
+        {
+          "version": 13,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:32:08.746000+00:00",
+          "reason_id": null,
+          "snapshot": "1640043001416595803"
+        },
+        {
+          "version": 14,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:41:14.070000+00:00",
+          "reason_id": null,
+          "snapshot": "3111387174077670723"
+        },
+        {
+          "version": 15,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:46:34.903000+00:00",
+          "reason_id": null,
+          "snapshot": "5768927378473089144"
+        },
+        {
+          "version": 16,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T13:11:19.670000+00:00",
+          "reason_id": null,
+          "snapshot": "5768927378473089144"
+        }
+      ],
+      "missing_versions": [],
+      "starts_at_v1": true,
+      "schemas": [
+        {
+          "type": "struct",
+          "schema-id": 0,
+          "fields": [
+            {
+              "id": 1,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "line_no",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 3,
+              "name": "customer_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 4,
+              "name": "product_id",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 5,
+              "name": "quantity",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 6,
+              "name": "unit_price_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 7,
+              "name": "discount_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 8,
+              "name": "promo_code",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "order_ts",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 10,
+              "name": "channel",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "city",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 12,
+              "name": "status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 13,
+              "name": "exported_at",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 14,
+              "name": "export_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 15,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 16,
+              "name": "source_system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 17,
+              "name": "order_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 18,
+              "name": "order_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 19,
+              "name": "gross_line_value",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 20,
+              "name": "net_revenue_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 21,
+              "name": "category",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "specs": [
+        {
+          "spec-id": 0,
+          "fields": [
+            {
+              "name": "order_month",
+              "transform": "identity",
+              "source-id": 18,
+              "field-id": 1000
+            }
+          ]
+        }
+      ],
+      "sort_orders": [
+        {
+          "order-id": 0,
+          "fields": []
+        }
+      ],
+      "sort_id": 0,
+      "current_fields": {
+        "order_id": 1,
+        "line_no": 2,
+        "customer_id": 3,
+        "product_id": 4,
+        "quantity": 5,
+        "unit_price_ghs": 6,
+        "discount_ghs": 7,
+        "promo_code": 8,
+        "order_ts": 9,
+        "channel": 10,
+        "city": 11,
+        "status": 12,
+        "exported_at": 13,
+        "export_date": 14,
+        "source_file": 15,
+        "source_system": 16,
+        "order_date": 17,
+        "order_month": 18,
+        "gross_line_value": 19,
+        "net_revenue_ghs": 20,
+        "category": 21
+      },
+      "schema_id": 0,
+      "spec_id": 0,
+      "file_groups": [
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-09"
+          },
+          "files": 1,
+          "bytes": 3238628,
+          "smallest": 3238628,
+          "largest": 3238628
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-04"
+          },
+          "files": 1,
+          "bytes": 2840815,
+          "smallest": 2840815,
+          "largest": 2840815
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-08"
+          },
+          "files": 1,
+          "bytes": 3346058,
+          "smallest": 3346058,
+          "largest": 3346058
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-07"
+          },
+          "files": 1,
+          "bytes": 4233018,
+          "smallest": 4233018,
+          "largest": 4233018
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2024-11"
+          },
+          "files": 1,
+          "bytes": 2601694,
+          "smallest": 2601694,
+          "largest": 2601694
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-03"
+          },
+          "files": 1,
+          "bytes": 3804777,
+          "smallest": 3804777,
+          "largest": 3804777
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-02"
+          },
+          "files": 1,
+          "bytes": 3428263,
+          "smallest": 3428263,
+          "largest": 3428263
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-05"
+          },
+          "files": 1,
+          "bytes": 3049448,
+          "smallest": 3049448,
+          "largest": 3049448
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2024-12"
+          },
+          "files": 1,
+          "bytes": 3808272,
+          "smallest": 3808272,
+          "largest": 3808272
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2024-10"
+          },
+          "files": 1,
+          "bytes": 2386637,
+          "smallest": 2386637,
+          "largest": 2386637
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-04"
+          },
+          "files": 1,
+          "bytes": 3837342,
+          "smallest": 3837342,
+          "largest": 3837342
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-12"
+          },
+          "files": 1,
+          "bytes": 5235615,
+          "smallest": 5235615,
+          "largest": 5235615
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-10"
+          },
+          "files": 1,
+          "bytes": 3458623,
+          "smallest": 3458623,
+          "largest": 3458623
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-08"
+          },
+          "files": 1,
+          "bytes": 4264633,
+          "smallest": 4264633,
+          "largest": 4264633
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-05"
+          },
+          "files": 1,
+          "bytes": 4031646,
+          "smallest": 4031646,
+          "largest": 4031646
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-06"
+          },
+          "files": 1,
+          "bytes": 3975230,
+          "smallest": 3975230,
+          "largest": 3975230
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-07"
+          },
+          "files": 1,
+          "bytes": 3034553,
+          "smallest": 3034553,
+          "largest": 3034553
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-11"
+          },
+          "files": 1,
+          "bytes": 6400905,
+          "smallest": 6400905,
+          "largest": 6400905
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-01"
+          },
+          "files": 1,
+          "bytes": 2462827,
+          "smallest": 2462827,
+          "largest": 2462827
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-01"
+          },
+          "files": 1,
+          "bytes": 3488657,
+          "smallest": 3488657,
+          "largest": 3488657
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-09"
+          },
+          "files": 1,
+          "bytes": 4213961,
+          "smallest": 4213961,
+          "largest": 4213961
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-06"
+          },
+          "files": 1,
+          "bytes": 2992124,
+          "smallest": 2992124,
+          "largest": 2992124
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-03"
+          },
+          "files": 1,
+          "bytes": 2842732,
+          "smallest": 2842732,
+          "largest": 2842732
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-02"
+          },
+          "files": 1,
+          "bytes": 2511047,
+          "smallest": 2511047,
+          "largest": 2511047
+        }
+      ],
+      "month_field": "order_month",
+      "month_field_ok": true,
+      "live_spec_ids": [
+        0
+      ]
+    },
+    "fact_order_line_corrected": {
+      "uuid": "14af74da-8523-41ad-bad1-1587a8156b9f",
+      "timeline": [
+        {
+          "version": 1,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-15T15:10:46.186000+00:00",
+          "reason_id": 23,
+          "snapshot": "8027151582759033102"
+        },
+        {
+          "version": 2,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T08:11:30.057000+00:00",
+          "reason_id": 23,
+          "snapshot": "1222561436768104221"
+        },
+        {
+          "version": 3,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:04:23.470000+00:00",
+          "reason_id": 23,
+          "snapshot": "8161918346842041516"
+        },
+        {
+          "version": 4,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:46:06.605000+00:00",
+          "reason_id": 23,
+          "snapshot": "6581522026469935241"
+        },
+        {
+          "version": 5,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T11:29:01.038000+00:00",
+          "reason_id": 23,
+          "snapshot": "545341788356616478"
+        },
+        {
+          "version": 6,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:13:09.934000+00:00",
+          "reason_id": 23,
+          "snapshot": "8851079098027290045"
+        },
+        {
+          "version": 7,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:46:14.068000+00:00",
+          "reason_id": 23,
+          "snapshot": "3813161234265049760"
+        },
+        {
+          "version": 8,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T16:28:00.321000+00:00",
+          "reason_id": 23,
+          "snapshot": "4064690526116774985"
+        },
+        {
+          "version": 9,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T13:29:32.148000+00:00",
+          "reason_id": 23,
+          "snapshot": "2585409058017210466"
+        },
+        {
+          "version": 10,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T14:15:54.459000+00:00",
+          "reason_id": 23,
+          "snapshot": "6067371908701778465"
+        },
+        {
+          "version": 11,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:21:32.517000+00:00",
+          "reason_id": 23,
+          "snapshot": "3526081103095049691"
+        },
+        {
+          "version": 12,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:57:24.325000+00:00",
+          "reason_id": 23,
+          "snapshot": "4515994471976238187"
+        },
+        {
+          "version": 13,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:32:11.607000+00:00",
+          "reason_id": 23,
+          "snapshot": "6981676031387749264"
+        },
+        {
+          "version": 14,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:41:17.864000+00:00",
+          "reason_id": 23,
+          "snapshot": "7599317704144552363"
+        },
+        {
+          "version": 15,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:46:37.383000+00:00",
+          "reason_id": 23,
+          "snapshot": "8902756748379442050"
+        },
+        {
+          "version": 16,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T13:11:20.112000+00:00",
+          "reason_id": 23,
+          "snapshot": "8902756748379442050"
+        }
+      ],
+      "missing_versions": [],
+      "starts_at_v1": true,
+      "schemas": [
+        {
+          "type": "struct",
+          "schema-id": 0,
+          "fields": [
+            {
+              "id": 1,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "line_no",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 3,
+              "name": "customer_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 4,
+              "name": "product_id",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 5,
+              "name": "quantity",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 6,
+              "name": "unit_price_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 7,
+              "name": "discount_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 8,
+              "name": "promo_code",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "order_ts",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 10,
+              "name": "channel",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "city",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 12,
+              "name": "status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 13,
+              "name": "exported_at",
+              "required": false,
+              "type": "timestamptz"
+            },
+            {
+              "id": 14,
+              "name": "export_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 15,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 16,
+              "name": "source_system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 17,
+              "name": "order_date",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 18,
+              "name": "order_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 19,
+              "name": "gross_line_value",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 20,
+              "name": "net_revenue_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 21,
+              "name": "category",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 22,
+              "name": "finance_corrected",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "id": 23,
+              "name": "finance_reason",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "specs": [
+        {
+          "spec-id": 0,
+          "fields": [
+            {
+              "name": "order_month",
+              "transform": "identity",
+              "source-id": 18,
+              "field-id": 1000
+            }
+          ]
+        }
+      ],
+      "sort_orders": [
+        {
+          "order-id": 0,
+          "fields": []
+        }
+      ],
+      "sort_id": 0,
+      "current_fields": {
+        "order_id": 1,
+        "line_no": 2,
+        "customer_id": 3,
+        "product_id": 4,
+        "quantity": 5,
+        "unit_price_ghs": 6,
+        "discount_ghs": 7,
+        "promo_code": 8,
+        "order_ts": 9,
+        "channel": 10,
+        "city": 11,
+        "status": 12,
+        "exported_at": 13,
+        "export_date": 14,
+        "source_file": 15,
+        "source_system": 16,
+        "order_date": 17,
+        "order_month": 18,
+        "gross_line_value": 19,
+        "net_revenue_ghs": 20,
+        "category": 21,
+        "finance_corrected": 22,
+        "finance_reason": 23
+      },
+      "schema_id": 0,
+      "spec_id": 0,
+      "file_groups": [
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-09"
+          },
+          "files": 1,
+          "bytes": 3667793,
+          "smallest": 3667793,
+          "largest": 3667793
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-04"
+          },
+          "files": 1,
+          "bytes": 3205744,
+          "smallest": 3205744,
+          "largest": 3205744
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-08"
+          },
+          "files": 1,
+          "bytes": 3792006,
+          "smallest": 3792006,
+          "largest": 3792006
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-07"
+          },
+          "files": 1,
+          "bytes": 4821543,
+          "smallest": 4821543,
+          "largest": 4821543
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2024-11"
+          },
+          "files": 1,
+          "bytes": 3007826,
+          "smallest": 3007826,
+          "largest": 3007826
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-03"
+          },
+          "files": 1,
+          "bytes": 4423993,
+          "smallest": 4423993,
+          "largest": 4423993
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-02"
+          },
+          "files": 1,
+          "bytes": 3919153,
+          "smallest": 3919153,
+          "largest": 3919153
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-05"
+          },
+          "files": 1,
+          "bytes": 3454112,
+          "smallest": 3454112,
+          "largest": 3454112
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2024-12"
+          },
+          "files": 1,
+          "bytes": 4359646,
+          "smallest": 4359646,
+          "largest": 4359646
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2024-10"
+          },
+          "files": 1,
+          "bytes": 2730815,
+          "smallest": 2730815,
+          "largest": 2730815
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-04"
+          },
+          "files": 1,
+          "bytes": 4376545,
+          "smallest": 4376545,
+          "largest": 4376545
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-12"
+          },
+          "files": 1,
+          "bytes": 6026499,
+          "smallest": 6026499,
+          "largest": 6026499
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-10"
+          },
+          "files": 1,
+          "bytes": 3962729,
+          "smallest": 3962729,
+          "largest": 3962729
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-08"
+          },
+          "files": 1,
+          "bytes": 4913787,
+          "smallest": 4913787,
+          "largest": 4913787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-05"
+          },
+          "files": 1,
+          "bytes": 4630496,
+          "smallest": 4630496,
+          "largest": 4630496
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-06"
+          },
+          "files": 1,
+          "bytes": 4499839,
+          "smallest": 4499839,
+          "largest": 4499839
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-07"
+          },
+          "files": 1,
+          "bytes": 3417044,
+          "smallest": 3417044,
+          "largest": 3417044
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-11"
+          },
+          "files": 1,
+          "bytes": 4153215,
+          "smallest": 4153215,
+          "largest": 4153215
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-01"
+          },
+          "files": 1,
+          "bytes": 2855621,
+          "smallest": 2855621,
+          "largest": 2855621
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-01"
+          },
+          "files": 1,
+          "bytes": 3941679,
+          "smallest": 3941679,
+          "largest": 3941679
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2026-09"
+          },
+          "files": 1,
+          "bytes": 4802863,
+          "smallest": 4802863,
+          "largest": 4802863
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-06"
+          },
+          "files": 1,
+          "bytes": 3407891,
+          "smallest": 3407891,
+          "largest": 3407891
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-03"
+          },
+          "files": 1,
+          "bytes": 3251699,
+          "smallest": 3251699,
+          "largest": 3251699
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "order_month": "2025-02"
+          },
+          "files": 1,
+          "bytes": 2802088,
+          "smallest": 2802088,
+          "largest": 2802088
+        }
+      ],
+      "month_field": "order_month",
+      "month_field_ok": true,
+      "live_spec_ids": [
+        0
+      ]
+    },
+    "finance_correction_audit": {
+      "uuid": "539f3617-97f6-4821-ad56-87c06bfee724",
+      "timeline": [
+        {
+          "version": 1,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-15T15:16:52.375000+00:00",
+          "reason_id": null,
+          "snapshot": "6872041281849156268"
+        },
+        {
+          "version": 2,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T08:58:45.482000+00:00",
+          "reason_id": null,
+          "snapshot": "6872041281849156268"
+        },
+        {
+          "version": 3,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:04:24.275000+00:00",
+          "reason_id": null,
+          "snapshot": "6455520544625298769"
+        },
+        {
+          "version": 4,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:46:07.327000+00:00",
+          "reason_id": null,
+          "snapshot": "686758780667082161"
+        },
+        {
+          "version": 5,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T11:29:01.838000+00:00",
+          "reason_id": null,
+          "snapshot": "2448016419206452302"
+        },
+        {
+          "version": 6,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:13:10.751000+00:00",
+          "reason_id": null,
+          "snapshot": "126680899633822007"
+        },
+        {
+          "version": 7,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:46:14.886000+00:00",
+          "reason_id": null,
+          "snapshot": "6556852281633170304"
+        },
+        {
+          "version": 8,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T16:28:01.095000+00:00",
+          "reason_id": null,
+          "snapshot": "9064546135403033490"
+        },
+        {
+          "version": 9,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T13:29:33.410000+00:00",
+          "reason_id": null,
+          "snapshot": "1529606770480825441"
+        },
+        {
+          "version": 10,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T14:15:55.351000+00:00",
+          "reason_id": null,
+          "snapshot": "855824637876504016"
+        },
+        {
+          "version": 11,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:21:33.586000+00:00",
+          "reason_id": null,
+          "snapshot": "7409663476777599116"
+        },
+        {
+          "version": 12,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:57:25.927000+00:00",
+          "reason_id": null,
+          "snapshot": "2122501170524991437"
+        },
+        {
+          "version": 13,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:32:13.009000+00:00",
+          "reason_id": null,
+          "snapshot": "6050053091528262700"
+        },
+        {
+          "version": 14,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:41:19.593000+00:00",
+          "reason_id": null,
+          "snapshot": "757471461484106652"
+        },
+        {
+          "version": 15,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:46:38.859000+00:00",
+          "reason_id": null,
+          "snapshot": "1406441178470895542"
+        },
+        {
+          "version": 16,
+          "schema_id": 1,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T13:11:20.505000+00:00",
+          "reason_id": null,
+          "snapshot": "1406441178470895542"
+        }
+      ],
+      "missing_versions": [],
+      "starts_at_v1": true,
+      "schemas": [
+        {
+          "type": "struct",
+          "schema-id": 0,
+          "fields": [
+            {
+              "id": 1,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "line_no",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 3,
+              "name": "correct_discount_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 4,
+              "name": "reason",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 5,
+              "name": "raised_on",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 6,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 7,
+              "name": "finance_input_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 8,
+              "name": "application_status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "application_reason",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 10,
+              "name": "affected_order_month",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "type": "struct",
+          "schema-id": 1,
+          "fields": [
+            {
+              "id": 1,
+              "name": "order_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "line_no",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 3,
+              "name": "correct_discount_ghs",
+              "required": false,
+              "type": "decimal(18, 2)"
+            },
+            {
+              "id": 4,
+              "name": "reason",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 5,
+              "name": "raised_on",
+              "required": false,
+              "type": "date"
+            },
+            {
+              "id": 6,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 7,
+              "name": "finance_input_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 8,
+              "name": "application_status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 9,
+              "name": "application_reason",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 10,
+              "name": "affected_order_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 11,
+              "name": "instruction_number",
+              "required": false,
+              "type": "int"
+            },
+            {
+              "id": 12,
+              "name": "source_key",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "specs": [
+        {
+          "spec-id": 0,
+          "fields": [
+            {
+              "name": "affected_order_month",
+              "transform": "identity",
+              "source-id": 10,
+              "field-id": 1000
+            }
+          ]
+        }
+      ],
+      "sort_orders": [
+        {
+          "order-id": 0,
+          "fields": []
+        }
+      ],
+      "sort_id": 0,
+      "current_fields": {
+        "order_id": 1,
+        "line_no": 2,
+        "correct_discount_ghs": 3,
+        "reason": 4,
+        "raised_on": 5,
+        "source_file": 6,
+        "finance_input_id": 7,
+        "application_status": 8,
+        "application_reason": 9,
+        "affected_order_month": 10,
+        "instruction_number": 11,
+        "source_key": 12
+      },
+      "schema_id": 1,
+      "spec_id": 0,
+      "file_groups": [
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "affected_order_month": "2026-03"
+          },
+          "files": 1,
+          "bytes": 145330,
+          "smallest": 145330,
+          "largest": 145330
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "affected_order_month": "UNASSIGNED"
+          },
+          "files": 1,
+          "bytes": 5830,
+          "smallest": 5830,
+          "largest": 5830
+        }
+      ],
+      "month_field": "affected_order_month",
+      "month_field_ok": true,
+      "live_spec_ids": [
+        0
+      ]
+    },
+    "source_reconciliation_counts": {
+      "uuid": "e5f4eebd-549e-4663-80ad-cc0a109dffbe",
+      "timeline": [
+        {
+          "version": 1,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:46:10.290000+00:00",
+          "reason_id": null,
+          "snapshot": "1146568675389668467"
+        },
+        {
+          "version": 2,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T11:29:04.465000+00:00",
+          "reason_id": null,
+          "snapshot": "6166461574866789767"
+        },
+        {
+          "version": 3,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:13:13.293000+00:00",
+          "reason_id": null,
+          "snapshot": "1317635839734912609"
+        },
+        {
+          "version": 4,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:46:17.178000+00:00",
+          "reason_id": null,
+          "snapshot": "1019454776680060569"
+        },
+        {
+          "version": 5,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T16:28:02.194000+00:00",
+          "reason_id": null,
+          "snapshot": "3837596212075395102"
+        },
+        {
+          "version": 6,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T13:29:36.326000+00:00",
+          "reason_id": null,
+          "snapshot": "6124919198577862269"
+        },
+        {
+          "version": 7,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T14:15:58.219000+00:00",
+          "reason_id": null,
+          "snapshot": "1801839025307132819"
+        },
+        {
+          "version": 8,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:21:37.022000+00:00",
+          "reason_id": null,
+          "snapshot": "7411465685747558232"
+        },
+        {
+          "version": 9,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:57:30.678000+00:00",
+          "reason_id": null,
+          "snapshot": "4337957977316221596"
+        },
+        {
+          "version": 10,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:32:14.419000+00:00",
+          "reason_id": null,
+          "snapshot": "5500439427299842531"
+        },
+        {
+          "version": 11,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:41:20.731000+00:00",
+          "reason_id": null,
+          "snapshot": "7853230432316730430"
+        },
+        {
+          "version": 12,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:46:39.812000+00:00",
+          "reason_id": null,
+          "snapshot": "1709924908344396283"
+        },
+        {
+          "version": 13,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T13:11:22.231000+00:00",
+          "reason_id": null,
+          "snapshot": "1709924908344396283"
+        }
+      ],
+      "missing_versions": [],
+      "starts_at_v1": true,
+      "schemas": [
+        {
+          "type": "struct",
+          "schema-id": 0,
+          "fields": [
+            {
+              "id": 1,
+              "name": "source_name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "outcome",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 3,
+              "name": "business_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 4,
+              "name": "row_count",
+              "required": false,
+              "type": "long"
+            },
+            {
+              "id": 5,
+              "name": "reason",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 6,
+              "name": "run_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 7,
+              "name": "built_at",
+              "required": false,
+              "type": "timestamptz"
+            }
+          ]
+        }
+      ],
+      "specs": [
+        {
+          "spec-id": 0,
+          "fields": [
+            {
+              "name": "business_month",
+              "transform": "identity",
+              "source-id": 3,
+              "field-id": 1000
+            }
+          ]
+        }
+      ],
+      "sort_orders": [
+        {
+          "order-id": 0,
+          "fields": []
+        }
+      ],
+      "sort_id": 0,
+      "current_fields": {
+        "source_name": 1,
+        "outcome": 2,
+        "business_month": 3,
+        "row_count": 4,
+        "reason": 5,
+        "run_id": 6,
+        "built_at": 7
+      },
+      "schema_id": 0,
+      "spec_id": 0,
+      "file_groups": [
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-09"
+          },
+          "files": 1,
+          "bytes": 2786,
+          "smallest": 2786,
+          "largest": 2786
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-04"
+          },
+          "files": 1,
+          "bytes": 2775,
+          "smallest": 2775,
+          "largest": 2775
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-08"
+          },
+          "files": 1,
+          "bytes": 2787,
+          "smallest": 2787,
+          "largest": 2787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-07"
+          },
+          "files": 1,
+          "bytes": 2787,
+          "smallest": 2787,
+          "largest": 2787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2024-09"
+          },
+          "files": 1,
+          "bytes": 2661,
+          "smallest": 2661,
+          "largest": 2661
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2024-11"
+          },
+          "files": 1,
+          "bytes": 2767,
+          "smallest": 2767,
+          "largest": 2767
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-03"
+          },
+          "files": 1,
+          "bytes": 2936,
+          "smallest": 2936,
+          "largest": 2936
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-02"
+          },
+          "files": 1,
+          "bytes": 2890,
+          "smallest": 2890,
+          "largest": 2890
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-05"
+          },
+          "files": 1,
+          "bytes": 2775,
+          "smallest": 2775,
+          "largest": 2775
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2024-12"
+          },
+          "files": 1,
+          "bytes": 2775,
+          "smallest": 2775,
+          "largest": 2775
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2024-10"
+          },
+          "files": 1,
+          "bytes": 2775,
+          "smallest": 2775,
+          "largest": 2775
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-04"
+          },
+          "files": 1,
+          "bytes": 2786,
+          "smallest": 2786,
+          "largest": 2786
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-12"
+          },
+          "files": 1,
+          "bytes": 2786,
+          "smallest": 2786,
+          "largest": 2786
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-10"
+          },
+          "files": 1,
+          "bytes": 2787,
+          "smallest": 2787,
+          "largest": 2787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-08"
+          },
+          "files": 1,
+          "bytes": 2779,
+          "smallest": 2779,
+          "largest": 2779
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-05"
+          },
+          "files": 1,
+          "bytes": 2786,
+          "smallest": 2786,
+          "largest": 2786
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-06"
+          },
+          "files": 1,
+          "bytes": 2787,
+          "smallest": 2787,
+          "largest": 2787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-07"
+          },
+          "files": 1,
+          "bytes": 2898,
+          "smallest": 2898,
+          "largest": 2898
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-11"
+          },
+          "files": 1,
+          "bytes": 2787,
+          "smallest": 2787,
+          "largest": 2787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-10"
+          },
+          "files": 1,
+          "bytes": 2675,
+          "smallest": 2675,
+          "largest": 2675
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-01"
+          },
+          "files": 1,
+          "bytes": 2774,
+          "smallest": 2774,
+          "largest": 2774
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-01"
+          },
+          "files": 1,
+          "bytes": 2787,
+          "smallest": 2787,
+          "largest": 2787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-09"
+          },
+          "files": 1,
+          "bytes": 2787,
+          "smallest": 2787,
+          "largest": 2787
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-06"
+          },
+          "files": 1,
+          "bytes": 2775,
+          "smallest": 2775,
+          "largest": 2775
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-03"
+          },
+          "files": 1,
+          "bytes": 2768,
+          "smallest": 2768,
+          "largest": 2768
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "UNASSIGNED"
+          },
+          "files": 1,
+          "bytes": 2751,
+          "smallest": 2751,
+          "largest": 2751
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2025-02"
+          },
+          "files": 1,
+          "bytes": 2775,
+          "smallest": 2775,
+          "largest": 2775
+        }
+      ],
+      "month_field": "business_month",
+      "month_field_ok": true,
+      "live_spec_ids": [
+        0
+      ]
+    },
+    "source_exceptions": {
+      "uuid": "59275951-24df-48f2-ac22-86e5dbbbb83e",
+      "timeline": [
+        {
+          "version": 1,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T09:46:11.965000+00:00",
+          "reason_id": null,
+          "snapshot": "5518153562731948614"
+        },
+        {
+          "version": 2,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T11:29:06.080000+00:00",
+          "reason_id": null,
+          "snapshot": "7218615636089009528"
+        },
+        {
+          "version": 3,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:13:15.209000+00:00",
+          "reason_id": null,
+          "snapshot": "2799069740547245019"
+        },
+        {
+          "version": 4,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T12:46:18.857000+00:00",
+          "reason_id": null,
+          "snapshot": "3411121988341510089"
+        },
+        {
+          "version": 5,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-16T16:28:02.688000+00:00",
+          "reason_id": null,
+          "snapshot": "7534856043677687000"
+        },
+        {
+          "version": 6,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T13:29:38.584000+00:00",
+          "reason_id": null,
+          "snapshot": "2755820698370922146"
+        },
+        {
+          "version": 7,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-17T14:16:00.186000+00:00",
+          "reason_id": null,
+          "snapshot": "7403495531929073279"
+        },
+        {
+          "version": 8,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:21:38.743000+00:00",
+          "reason_id": null,
+          "snapshot": "1241805053638354575"
+        },
+        {
+          "version": 9,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T10:57:33.698000+00:00",
+          "reason_id": null,
+          "snapshot": "5608532381690641702"
+        },
+        {
+          "version": 10,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:32:14.875000+00:00",
+          "reason_id": null,
+          "snapshot": "3185250507016890484"
+        },
+        {
+          "version": 11,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:41:21.169000+00:00",
+          "reason_id": null,
+          "snapshot": "1280371981691652342"
+        },
+        {
+          "version": 12,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T11:46:40.345000+00:00",
+          "reason_id": null,
+          "snapshot": "7101190170818128627"
+        },
+        {
+          "version": 13,
+          "schema_id": 0,
+          "spec_id": 0,
+          "updated_utc": "2026-12-18T13:11:22.632000+00:00",
+          "reason_id": null,
+          "snapshot": "7101190170818128627"
+        }
+      ],
+      "missing_versions": [],
+      "starts_at_v1": true,
+      "schemas": [
+        {
+          "type": "struct",
+          "schema-id": 0,
+          "fields": [
+            {
+              "id": 1,
+              "name": "source_name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 2,
+              "name": "source_key",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 3,
+              "name": "outcome",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 4,
+              "name": "source_file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 5,
+              "name": "business_month",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "id": 6,
+              "name": "reason",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "specs": [
+        {
+          "spec-id": 0,
+          "fields": [
+            {
+              "name": "business_month",
+              "transform": "identity",
+              "source-id": 5,
+              "field-id": 1000
+            }
+          ]
+        }
+      ],
+      "sort_orders": [
+        {
+          "order-id": 0,
+          "fields": []
+        }
+      ],
+      "sort_id": 0,
+      "current_fields": {
+        "source_name": 1,
+        "source_key": 2,
+        "outcome": 3,
+        "source_file": 4,
+        "business_month": 5,
+        "reason": 6
+      },
+      "schema_id": 0,
+      "spec_id": 0,
+      "file_groups": [
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2024-09"
+          },
+          "files": 1,
+          "bytes": 3253,
+          "smallest": 3253,
+          "largest": 3253
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-02"
+          },
+          "files": 1,
+          "bytes": 1593095,
+          "smallest": 1593095,
+          "largest": 1593095
+        },
+        {
+          "spec_id": 0,
+          "content": 0,
+          "partition": {
+            "business_month": "2026-10"
+          },
+          "files": 1,
+          "bytes": 4568,
+          "smallest": 4568,
+          "largest": 4568
+        }
+      ],
+      "month_field": "business_month",
+      "month_field_ok": true,
+      "live_spec_ids": [
+        0
+      ]
+    }
+  },
+  "reason_history": {
+    "observation": "PRESENT_AT_V1",
+    "first_seen": {
+      "version": 1,
+      "schema_id": 0,
+      "spec_id": 0,
+      "updated_utc": "2026-12-15T15:10:46.186000+00:00",
+      "reason_id": 23,
+      "snapshot": "8027151582759033102"
+    },
+    "previous": null
+  },
+  "finance": {
+    "corrected": 1884,
+    "missing_reason": 0,
+    "blank_reason": 0,
+    "unexpected_reason": 0,
+    "missing_flag": 0,
+    "audit_counts": {
+      "unmatched": 5,
+      "applied": 1884,
+      "duplicate": 2
+    },
+    "applied_missing_or_different": 0,
+    "corrected_missing_or_different": 0,
+    "corrected_key_count": 1884,
+    "non_platform": 0,
+    "passed": true
+  },
+  "tags_verified": 9,
+  "month_fields_ok": true,
+  "finished_utc": "2026-12-18T13:40:48.189566+00:00"
+}

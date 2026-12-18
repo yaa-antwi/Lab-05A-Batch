@@ -1,0 +1,1795 @@
+{
+  "run_id": "scorecard_716774dcb24b4cb0b3ad030292b15a69",
+  "status": "SUCCESS",
+  "created_at": "2026-12-18T13:26:12.559943+00:00",
+  "table": "lake.curated.fact_promotion_performance",
+  "tag": "module_5b_baseline",
+  "minimum_windows": 3,
+  "tagged_snapshot": "8765383268677351757",
+  "current_snapshot": "8583197818151556329",
+  "rows": 74,
+  "columns": 26,
+  "differences": 0,
+  "action_counts": {
+    "Consider repeating": 74
+  },
+  "results": [
+    {
+      "code": "FS2608B",
+      "category": "Appliances",
+      "start": "2026-08-14 12:00:00",
+      "end": "2026-08-14 14:00:00",
+      "windows": 82,
+      "actual": [
+        "91365",
+        "12868",
+        "6538",
+        "3468",
+        "54240358.96"
+      ],
+      "baseline": [
+        "1468.9634146341464",
+        "204.02439024390245",
+        "95.63414634146342",
+        "85.32926829268293",
+        "431045.681463"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "53809313.28"
+    },
+    {
+      "code": "FS2510A",
+      "category": "Appliances",
+      "start": "2025-10-02 10:00:00",
+      "end": "2025-10-02 12:00:00",
+      "windows": 86,
+      "actual": [
+        "65597",
+        "9066",
+        "4467",
+        "2383",
+        "32651422.76"
+      ],
+      "baseline": [
+        "1186.1046511627908",
+        "164.3372093023256",
+        "75.96511627906976",
+        "67.11627906976744",
+        "215496.644651"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "32435926.12"
+    },
+    {
+      "code": "FS2601C",
+      "category": "Appliances",
+      "start": "2026-01-28 10:00:00",
+      "end": "2026-01-28 12:00:00",
+      "windows": 81,
+      "actual": [
+        "70621",
+        "9623",
+        "4688",
+        "2665",
+        "31694849.83"
+      ],
+      "baseline": [
+        "1173.6172839506173",
+        "160.02469135802468",
+        "73.92592592592592",
+        "65.62962962962963",
+        "235132.773580"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "31459717.06"
+    },
+    {
+      "code": "FS2601B",
+      "category": "Appliances",
+      "start": "2026-01-14 21:00:00",
+      "end": "2026-01-14 23:00:00",
+      "windows": 81,
+      "actual": [
+        "70332",
+        "9771",
+        "4887",
+        "2647",
+        "30886001.37"
+      ],
+      "baseline": [
+        "1316.2345679012346",
+        "178.320987654321",
+        "83.98765432098766",
+        "74.88888888888889",
+        "296535.528765"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "30589465.84"
+    },
+    {
+      "code": "FS2507C",
+      "category": "Appliances",
+      "start": "2025-07-11 12:00:00",
+      "end": "2025-07-11 14:00:00",
+      "windows": 82,
+      "actual": [
+        "70168",
+        "9446",
+        "4604",
+        "2495",
+        "27962804.08"
+      ],
+      "baseline": [
+        "1468.9634146341464",
+        "204.02439024390245",
+        "95.63414634146342",
+        "85.32926829268293",
+        "431045.681463"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "27531758.40"
+    },
+    {
+      "code": "FS2606A",
+      "category": "Appliances",
+      "start": "2026-06-03 20:00:00",
+      "end": "2026-06-03 22:00:00",
+      "windows": 81,
+      "actual": [
+        "80154",
+        "10957",
+        "5389",
+        "2931",
+        "18367917.53"
+      ],
+      "baseline": [
+        "1612.20987654321",
+        "219.60493827160494",
+        "100.60493827160494",
+        "90.22222222222223",
+        "421540.280247"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "17946377.25"
+    },
+    {
+      "code": "FS2605B",
+      "category": "Appliances",
+      "start": "2026-05-23 12:00:00",
+      "end": "2026-05-23 14:00:00",
+      "windows": 81,
+      "actual": [
+        "91868",
+        "12699",
+        "6362",
+        "3424",
+        "17890207.99"
+      ],
+      "baseline": [
+        "1557.0740740740741",
+        "214.01234567901236",
+        "99.4074074074074",
+        "88.32098765432099",
+        "358534.015679"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "17531673.97"
+    },
+    {
+      "code": "FS2511C",
+      "category": "Appliances",
+      "start": "2025-11-21 12:00:00",
+      "end": "2025-11-21 14:00:00",
+      "windows": 82,
+      "actual": [
+        "76709",
+        "10537",
+        "5153",
+        "2779",
+        "16173328.30"
+      ],
+      "baseline": [
+        "1468.9634146341464",
+        "204.02439024390245",
+        "95.63414634146342",
+        "85.32926829268293",
+        "431045.681463"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "15742282.62"
+    },
+    {
+      "code": "FS2602C",
+      "category": "Appliances",
+      "start": "2026-02-25 18:00:00",
+      "end": "2026-02-25 20:00:00",
+      "windows": 81,
+      "actual": [
+        "75883",
+        "10426",
+        "5151",
+        "2928",
+        "14713518.78"
+      ],
+      "baseline": [
+        "1540.962962962963",
+        "210.92592592592592",
+        "97.49382716049382",
+        "85.92592592592592",
+        "413688.447778"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "14299830.33"
+    },
+    {
+      "code": "FS2606C",
+      "category": "Appliances",
+      "start": "2026-06-24 20:00:00",
+      "end": "2026-06-24 22:00:00",
+      "windows": 81,
+      "actual": [
+        "82665",
+        "11258",
+        "5592",
+        "3055",
+        "13217665.02"
+      ],
+      "baseline": [
+        "1612.20987654321",
+        "219.60493827160494",
+        "100.60493827160494",
+        "90.22222222222223",
+        "421540.280247"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "12796124.74"
+    },
+    {
+      "code": "FS2508B",
+      "category": "Phones and Accessories",
+      "start": "2025-08-08 18:00:00",
+      "end": "2025-08-08 20:00:00",
+      "windows": 82,
+      "actual": [
+        "75060",
+        "10188",
+        "4906",
+        "2656",
+        "12611596.43"
+      ],
+      "baseline": [
+        "6136.451219512195",
+        "841.2317073170732",
+        "391.5",
+        "295.9756097560976",
+        "651743.646341"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "11959852.78"
+    },
+    {
+      "code": "FS2510B",
+      "category": "Phones and Accessories",
+      "start": "2025-10-15 20:00:00",
+      "end": "2025-10-15 22:00:00",
+      "windows": 81,
+      "actual": [
+        "70879",
+        "9742",
+        "4800",
+        "2571",
+        "12430147.38"
+      ],
+      "baseline": [
+        "5798.950617283951",
+        "790.6172839506173",
+        "371.58024691358025",
+        "279.8888888888889",
+        "654175.291358"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "11775972.09"
+    },
+    {
+      "code": "BLACKFRI25",
+      "category": "ALL",
+      "start": "2025-11-28 00:00:00",
+      "end": "2025-11-29 00:00:00",
+      "windows": 82,
+      "actual": [
+        "285751",
+        "39024",
+        "18216",
+        "9458",
+        "18389318.40"
+      ],
+      "baseline": [
+        "109429.5",
+        "14941.268292682927",
+        "6954.682926829269",
+        "3766.7195121951218",
+        "8119806.964024"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "10269511.44"
+    },
+    {
+      "code": "FS2607A",
+      "category": "Appliances",
+      "start": "2026-07-11 10:00:00",
+      "end": "2026-07-11 12:00:00",
+      "windows": 81,
+      "actual": [
+        "92317",
+        "12659",
+        "6291",
+        "3356",
+        "10442846.74"
+      ],
+      "baseline": [
+        "1377.8271604938273",
+        "186.79012345679013",
+        "86.77777777777777",
+        "76.71604938271605",
+        "303974.608519"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "10138872.13"
+    },
+    {
+      "code": "FS2511B",
+      "category": "Phones and Accessories",
+      "start": "2025-11-19 19:00:00",
+      "end": "2025-11-19 21:00:00",
+      "windows": 81,
+      "actual": [
+        "75082",
+        "10270",
+        "4832",
+        "2623",
+        "9051297.37"
+      ],
+      "baseline": [
+        "6030.259259259259",
+        "819.8765432098766",
+        "385.4938271604938",
+        "289.9382716049383",
+        "687549.342346"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "8363748.03"
+    },
+    {
+      "code": "FS2505B",
+      "category": "Appliances",
+      "start": "2025-05-18 21:00:00",
+      "end": "2025-05-18 23:00:00",
+      "windows": 82,
+      "actual": [
+        "52563",
+        "7348",
+        "3662",
+        "1976",
+        "8266764.46"
+      ],
+      "baseline": [
+        "1170.1341463414635",
+        "157.15853658536585",
+        "73.4390243902439",
+        "65.6951219512195",
+        "332653.402805"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "7934111.06"
+    },
+    {
+      "code": "FS2506B",
+      "category": "Appliances",
+      "start": "2025-06-21 18:00:00",
+      "end": "2025-06-21 20:00:00",
+      "windows": 81,
+      "actual": [
+        "71442",
+        "9951",
+        "4964",
+        "2700",
+        "8259001.74"
+      ],
+      "baseline": [
+        "1792.3456790123457",
+        "244.77777777777777",
+        "114.49382716049382",
+        "101.62962962962963",
+        "429684.489506"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "7829317.25"
+    },
+    {
+      "code": "FS2609C",
+      "category": "Appliances",
+      "start": "2026-09-20 12:00:00",
+      "end": "2026-09-20 14:00:00",
+      "windows": 82,
+      "actual": [
+        "74749",
+        "10074",
+        "4921",
+        "2631",
+        "8033737.88"
+      ],
+      "baseline": [
+        "1176.3048780487804",
+        "160.23170731707316",
+        "75.85365853658537",
+        "67.67073170731707",
+        "272118.262195"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "7761619.62"
+    },
+    {
+      "code": "FS2512C",
+      "category": "Appliances",
+      "start": "2025-12-30 18:00:00",
+      "end": "2025-12-30 20:00:00",
+      "windows": 91,
+      "actual": [
+        "70287",
+        "9714",
+        "4736",
+        "2662",
+        "8022846.27"
+      ],
+      "baseline": [
+        "1490.7582417582419",
+        "204.76923076923077",
+        "93.94505494505495",
+        "83.86813186813187",
+        "376185.725055"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "7646660.54"
+    },
+    {
+      "code": "FS2503C",
+      "category": "Phones and Accessories",
+      "start": "2025-03-29 19:00:00",
+      "end": "2025-03-29 21:00:00",
+      "windows": 81,
+      "actual": [
+        "72022",
+        "9994",
+        "4811",
+        "2750",
+        "8062051.88"
+      ],
+      "baseline": [
+        "7003.20987654321",
+        "963.3827160493827",
+        "455.39506172839504",
+        "342.7654320987654",
+        "754122.260988"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "7307929.62"
+    },
+    {
+      "code": "FS2512A",
+      "category": "Phones and Accessories",
+      "start": "2025-12-03 20:00:00",
+      "end": "2025-12-03 22:00:00",
+      "windows": 81,
+      "actual": [
+        "117764",
+        "16084",
+        "7867",
+        "4201",
+        "7645236.30"
+      ],
+      "baseline": [
+        "5798.950617283951",
+        "790.6172839506173",
+        "371.58024691358025",
+        "279.8888888888889",
+        "654175.291358"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "6991061.01"
+    },
+    {
+      "code": "FS2509C",
+      "category": "Appliances",
+      "start": "2025-09-28 18:00:00",
+      "end": "2025-09-28 20:00:00",
+      "windows": 82,
+      "actual": [
+        "59836",
+        "8137",
+        "3973",
+        "2278",
+        "6996503.21"
+      ],
+      "baseline": [
+        "1352.841463414634",
+        "186.28048780487805",
+        "86.57317073170732",
+        "77.09756097560975",
+        "305765.768537"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "6690737.44"
+    },
+    {
+      "code": "BLACKFRI24",
+      "category": "ALL",
+      "start": "2024-11-29 00:00:00",
+      "end": "2024-11-30 00:00:00",
+      "windows": 82,
+      "actual": [
+        "208228",
+        "28283",
+        "13104",
+        "7193",
+        "14627916.84"
+      ],
+      "baseline": [
+        "109429.5",
+        "14941.268292682927",
+        "6954.682926829269",
+        "3766.7195121951218",
+        "8119806.964024"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "6508109.88"
+    },
+    {
+      "code": "FS2410C",
+      "category": "Appliances",
+      "start": "2024-10-17 10:00:00",
+      "end": "2024-10-17 12:00:00",
+      "windows": 86,
+      "actual": [
+        "46458",
+        "6338",
+        "3271",
+        "1753",
+        "5563161.38"
+      ],
+      "baseline": [
+        "1186.1046511627908",
+        "164.3372093023256",
+        "75.96511627906976",
+        "67.11627906976744",
+        "215496.644651"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "5347664.74"
+    },
+    {
+      "code": "FS2609A",
+      "category": "Phones and Accessories",
+      "start": "2026-09-04 10:00:00",
+      "end": "2026-09-04 12:00:00",
+      "windows": 82,
+      "actual": [
+        "94299",
+        "12840",
+        "6102",
+        "3265",
+        "5783303.42"
+      ],
+      "baseline": [
+        "4673.865853658536",
+        "640.890243902439",
+        "296.890243902439",
+        "223.1341463414634",
+        "507567.900732"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "5275735.52"
+    },
+    {
+      "code": "FS2603C",
+      "category": "Phones and Accessories",
+      "start": "2026-03-30 18:00:00",
+      "end": "2026-03-30 20:00:00",
+      "windows": 89,
+      "actual": [
+        "77282",
+        "10555",
+        "5225",
+        "2955",
+        "5765395.88"
+      ],
+      "baseline": [
+        "5469.0",
+        "754.4494382022472",
+        "350.2134831460674",
+        "264.6292134831461",
+        "582615.540449"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "5182780.34"
+    },
+    {
+      "code": "FS2411C",
+      "category": "Appliances",
+      "start": "2024-11-20 12:00:00",
+      "end": "2024-11-20 14:00:00",
+      "windows": 81,
+      "actual": [
+        "48999",
+        "6831",
+        "3425",
+        "1842",
+        "3922825.15"
+      ],
+      "baseline": [
+        "1324.4814814814815",
+        "180.320987654321",
+        "83.70370370370371",
+        "74.03703703703704",
+        "324678.702346"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "3598146.45"
+    },
+    {
+      "code": "FS2507A",
+      "category": "Phones and Accessories",
+      "start": "2025-07-05 20:00:00",
+      "end": "2025-07-05 22:00:00",
+      "windows": 81,
+      "actual": [
+        "78634",
+        "10952",
+        "5354",
+        "2875",
+        "4072529.36"
+      ],
+      "baseline": [
+        "6784.432098765432",
+        "920.9506172839506",
+        "432.1975308641975",
+        "326.74074074074076",
+        "686337.698765"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "3386191.66"
+    },
+    {
+      "code": "FS2504A",
+      "category": "Phones and Accessories",
+      "start": "2025-04-02 21:00:00",
+      "end": "2025-04-02 23:00:00",
+      "windows": 81,
+      "actual": [
+        "56962",
+        "7752",
+        "3639",
+        "1997",
+        "3815343.59"
+      ],
+      "baseline": [
+        "4700.358024691358",
+        "642.4814814814815",
+        "302.04938271604937",
+        "227.98765432098764",
+        "541844.940494"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "3273498.65"
+    },
+    {
+      "code": "FS2411B",
+      "category": "Phones and Accessories",
+      "start": "2024-11-13 10:00:00",
+      "end": "2024-11-13 12:00:00",
+      "windows": 81,
+      "actual": [
+        "51456",
+        "6987",
+        "3168",
+        "1710",
+        "2894755.22"
+      ],
+      "baseline": [
+        "4198.62962962963",
+        "580.7283950617284",
+        "268.12345679012344",
+        "202.1851851851852",
+        "459412.779753"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "2435342.44"
+    },
+    {
+      "code": "FS2605A",
+      "category": "Fashion",
+      "start": "2026-05-15 12:00:00",
+      "end": "2026-05-15 14:00:00",
+      "windows": 82,
+      "actual": [
+        "90103",
+        "12298",
+        "5860",
+        "3187",
+        "2490343.71"
+      ],
+      "baseline": [
+        "4368.585365853659",
+        "597.9512195121952",
+        "281.7439024390244",
+        "221.4268292682927",
+        "94364.571707"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "2395979.14"
+    },
+    {
+      "code": "FS2603A",
+      "category": "Fashion",
+      "start": "2026-03-17 18:00:00",
+      "end": "2026-03-17 20:00:00",
+      "windows": 91,
+      "actual": [
+        "77558",
+        "10570",
+        "5129",
+        "2753",
+        "2394819.13"
+      ],
+      "baseline": [
+        "4438.989010989011",
+        "613.7472527472528",
+        "286.8791208791209",
+        "224.57142857142858",
+        "98458.445824"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "2296360.68"
+    },
+    {
+      "code": "FS2501B",
+      "category": "Phones and Accessories",
+      "start": "2025-01-20 20:00:00",
+      "end": "2025-01-20 22:00:00",
+      "windows": 89,
+      "actual": [
+        "56339",
+        "7661",
+        "3812",
+        "2046",
+        "2806721.36"
+      ],
+      "baseline": [
+        "5728.831460674157",
+        "785.0674157303371",
+        "371.7303370786517",
+        "282.59550561797755",
+        "561340.295843"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "2245381.06"
+    },
+    {
+      "code": "FS2506A",
+      "category": "Phones and Accessories",
+      "start": "2025-06-03 21:00:00",
+      "end": "2025-06-03 23:00:00",
+      "windows": 91,
+      "actual": [
+        "60476",
+        "8320",
+        "3982",
+        "2124",
+        "2229208.44"
+      ],
+      "baseline": [
+        "4623.571428571428",
+        "628.010989010989",
+        "292.94505494505495",
+        "223.03296703296704",
+        "472487.365934"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1756721.07"
+    },
+    {
+      "code": "FS2412C",
+      "category": "Fashion",
+      "start": "2024-12-11 10:00:00",
+      "end": "2024-12-11 12:00:00",
+      "windows": 81,
+      "actual": [
+        "79042",
+        "10644",
+        "5139",
+        "2865",
+        "1810672.79"
+      ],
+      "baseline": [
+        "3485.7654320987654",
+        "482.61728395061726",
+        "224.66666666666666",
+        "175.28395061728395",
+        "80828.005926"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1729844.78"
+    },
+    {
+      "code": "FS2604C",
+      "category": "Fashion",
+      "start": "2026-04-11 21:00:00",
+      "end": "2026-04-11 23:00:00",
+      "windows": 81,
+      "actual": [
+        "92154",
+        "12824",
+        "6240",
+        "3392",
+        "1823799.17"
+      ],
+      "baseline": [
+        "4617.851851851852",
+        "620.925925925926",
+        "295.77777777777777",
+        "232.97530864197532",
+        "106805.932716"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1716993.24"
+    },
+    {
+      "code": "FS2507B",
+      "category": "Fashion",
+      "start": "2025-07-09 12:00:00",
+      "end": "2025-07-09 14:00:00",
+      "windows": 81,
+      "actual": [
+        "61824",
+        "8449",
+        "4174",
+        "2264",
+        "1718473.85"
+      ],
+      "baseline": [
+        "3935.7654320987654",
+        "536.7530864197531",
+        "252.12345679012347",
+        "197.98765432098764",
+        "84785.834938"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1633688.02"
+    },
+    {
+      "code": "FS2502A",
+      "category": "Phones and Accessories",
+      "start": "2025-02-09 12:00:00",
+      "end": "2025-02-09 14:00:00",
+      "windows": 82,
+      "actual": [
+        "51539",
+        "6902",
+        "3272",
+        "1766",
+        "1980079.67"
+      ],
+      "baseline": [
+        "4215.780487804878",
+        "575.6341463414634",
+        "270.1219512195122",
+        "203.6829268292683",
+        "419017.902439"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1561061.77"
+    },
+    {
+      "code": "FS2606B",
+      "category": "Fashion",
+      "start": "2026-06-14 10:00:00",
+      "end": "2026-06-14 12:00:00",
+      "windows": 82,
+      "actual": [
+        "71127",
+        "9587",
+        "4641",
+        "2470",
+        "1545798.43"
+      ],
+      "baseline": [
+        "3140.3536585365855",
+        "431.9268292682927",
+        "201.3048780487805",
+        "157.14634146341464",
+        "74804.146585"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1470994.28"
+    },
+    {
+      "code": "FS2604B",
+      "category": "Fashion",
+      "start": "2026-04-10 10:00:00",
+      "end": "2026-04-10 12:00:00",
+      "windows": 82,
+      "actual": [
+        "86715",
+        "11735",
+        "5576",
+        "2987",
+        "1517054.87"
+      ],
+      "baseline": [
+        "3851.548780487805",
+        "528.0487804878048",
+        "246.1951219512195",
+        "193.90243902439025",
+        "81088.725122"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1435966.14"
+    },
+    {
+      "code": "FS2607C",
+      "category": "Fashion",
+      "start": "2026-07-17 12:00:00",
+      "end": "2026-07-17 14:00:00",
+      "windows": 82,
+      "actual": [
+        "93423",
+        "12865",
+        "6232",
+        "3350",
+        "1458646.67"
+      ],
+      "baseline": [
+        "4368.585365853659",
+        "597.9512195121952",
+        "281.7439024390244",
+        "221.4268292682927",
+        "94364.571707"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1364282.10"
+    },
+    {
+      "code": "FS2604A",
+      "category": "Fashion",
+      "start": "2026-04-09 20:00:00",
+      "end": "2026-04-09 22:00:00",
+      "windows": 86,
+      "actual": [
+        "81998",
+        "11215",
+        "5440",
+        "2927",
+        "1467637.27"
+      ],
+      "baseline": [
+        "4837.453488372093",
+        "664.7325581395348",
+        "313.56976744186045",
+        "246.74418604651163",
+        "111162.231395"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1356475.04"
+    },
+    {
+      "code": "FS2609B",
+      "category": "Fashion",
+      "start": "2026-09-19 21:00:00",
+      "end": "2026-09-19 23:00:00",
+      "windows": 81,
+      "actual": [
+        "102686",
+        "13818",
+        "6741",
+        "3560",
+        "1348133.39"
+      ],
+      "baseline": [
+        "4617.851851851852",
+        "620.925925925926",
+        "295.77777777777777",
+        "232.97530864197532",
+        "106805.932716"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1241327.46"
+    },
+    {
+      "code": "FS2605C",
+      "category": "Fashion",
+      "start": "2026-05-24 21:00:00",
+      "end": "2026-05-24 23:00:00",
+      "windows": 82,
+      "actual": [
+        "73289",
+        "9903",
+        "4626",
+        "2438",
+        "1218171.15"
+      ],
+      "baseline": [
+        "3490.609756097561",
+        "472.7926829268293",
+        "223.70731707317074",
+        "175.1341463414634",
+        "78031.304390"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "1140139.85"
+    },
+    {
+      "code": "FS2412A",
+      "category": "Fashion",
+      "start": "2024-12-03 20:00:00",
+      "end": "2024-12-03 22:00:00",
+      "windows": 91,
+      "actual": [
+        "80753",
+        "10899",
+        "5262",
+        "2950",
+        "1085617.73"
+      ],
+      "baseline": [
+        "4661.648351648351",
+        "628.7472527472528",
+        "295.8131868131868",
+        "232.26373626373626",
+        "107661.455824"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "977956.27"
+    },
+    {
+      "code": "FS2410A",
+      "category": "Fashion",
+      "start": "2024-10-07 20:00:00",
+      "end": "2024-10-07 22:00:00",
+      "windows": 89,
+      "actual": [
+        "48267",
+        "6615",
+        "3182",
+        "1766",
+        "1030027.68"
+      ],
+      "baseline": [
+        "4771.269662921349",
+        "647.1460674157304",
+        "305.55056179775283",
+        "238.98876404494382",
+        "103068.269326"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "926959.41"
+    },
+    {
+      "code": "FS2509B",
+      "category": "Fashion",
+      "start": "2025-09-25 21:00:00",
+      "end": "2025-09-25 23:00:00",
+      "windows": 86,
+      "actual": [
+        "68249",
+        "9257",
+        "4419",
+        "2401",
+        "991765.91"
+      ],
+      "baseline": [
+        "3986.860465116279",
+        "543.8604651162791",
+        "259.0232558139535",
+        "203.86046511627907",
+        "99165.889651"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "892600.02"
+    },
+    {
+      "code": "FS2501C",
+      "category": "Fashion",
+      "start": "2025-01-29 19:00:00",
+      "end": "2025-01-29 21:00:00",
+      "windows": 81,
+      "actual": [
+        "55582",
+        "7656",
+        "3576",
+        "2041",
+        "881009.11"
+      ],
+      "baseline": [
+        "5004.123456790124",
+        "687.2716049382716",
+        "321.75308641975306",
+        "251.11111111111111",
+        "115608.898642"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "765400.21"
+    },
+    {
+      "code": "FS2505A",
+      "category": "Fashion",
+      "start": "2025-05-15 20:00:00",
+      "end": "2025-05-15 22:00:00",
+      "windows": 86,
+      "actual": [
+        "61950",
+        "8361",
+        "3922",
+        "2172",
+        "773882.78"
+      ],
+      "baseline": [
+        "4837.453488372093",
+        "664.7325581395348",
+        "313.56976744186045",
+        "246.74418604651163",
+        "111162.231395"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "662720.55"
+    },
+    {
+      "code": "FS2504B",
+      "category": "Fashion",
+      "start": "2025-04-11 21:00:00",
+      "end": "2025-04-11 23:00:00",
+      "windows": 82,
+      "actual": [
+        "63039",
+        "8548",
+        "4143",
+        "2280",
+        "697085.59"
+      ],
+      "baseline": [
+        "4350.609756097561",
+        "588.0",
+        "279.8170731707317",
+        "219.8780487804878",
+        "90324.343415"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "606761.25"
+    },
+    {
+      "code": "FS2608A",
+      "category": "Groceries",
+      "start": "2026-08-08 12:00:00",
+      "end": "2026-08-08 14:00:00",
+      "windows": 81,
+      "actual": [
+        "96878",
+        "13296",
+        "6575",
+        "3436",
+        "578304.82"
+      ],
+      "baseline": [
+        "2513.296296296296",
+        "342.30864197530866",
+        "157.45679012345678",
+        "134.22222222222223",
+        "19250.656667"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "559054.16"
+    },
+    {
+      "code": "FS2501A",
+      "category": "Fashion",
+      "start": "2025-01-03 10:00:00",
+      "end": "2025-01-03 12:00:00",
+      "windows": 82,
+      "actual": [
+        "46366",
+        "6232",
+        "2968",
+        "1626",
+        "611845.73"
+      ],
+      "baseline": [
+        "3851.548780487805",
+        "528.0487804878048",
+        "246.1951219512195",
+        "193.90243902439025",
+        "81088.725122"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "530757.00"
+    },
+    {
+      "code": "FS2503A",
+      "category": "Groceries",
+      "start": "2025-03-02 18:00:00",
+      "end": "2025-03-02 20:00:00",
+      "windows": 82,
+      "actual": [
+        "50688",
+        "7090",
+        "3641",
+        "1931",
+        "538435.80"
+      ],
+      "baseline": [
+        "2205.4024390243903",
+        "304.890243902439",
+        "142.1829268292683",
+        "121.26829268292683",
+        "18544.546707"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "519891.25"
+    },
+    {
+      "code": "FS2608C",
+      "category": "Groceries",
+      "start": "2026-08-27 10:00:00",
+      "end": "2026-08-27 12:00:00",
+      "windows": 86,
+      "actual": [
+        "83791",
+        "11726",
+        "5853",
+        "3147",
+        "523335.72"
+      ],
+      "baseline": [
+        "1917.453488372093",
+        "261.8139534883721",
+        "121.25581395348837",
+        "103.4186046511628",
+        "14362.364651"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "508973.36"
+    },
+    {
+      "code": "FS2509A",
+      "category": "Groceries",
+      "start": "2025-09-14 21:00:00",
+      "end": "2025-09-14 23:00:00",
+      "windows": 82,
+      "actual": [
+        "57702",
+        "7940",
+        "3974",
+        "2124",
+        "481282.17"
+      ],
+      "baseline": [
+        "1900.5853658536585",
+        "255.9878048780488",
+        "120.4390243902439",
+        "103.32926829268293",
+        "15054.751829"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "466227.42"
+    },
+    {
+      "code": "FS2510C",
+      "category": "Groceries",
+      "start": "2025-10-31 18:00:00",
+      "end": "2025-10-31 20:00:00",
+      "windows": 82,
+      "actual": [
+        "76478",
+        "10697",
+        "5368",
+        "3014",
+        "451864.94"
+      ],
+      "baseline": [
+        "2750.6463414634145",
+        "374.0",
+        "173.6341463414634",
+        "147.8780487804878",
+        "21110.142683"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "430754.80"
+    },
+    {
+      "code": "FS2601A",
+      "category": "Groceries",
+      "start": "2026-01-01 21:00:00",
+      "end": "2026-01-01 23:00:00",
+      "windows": 86,
+      "actual": [
+        "57119",
+        "7750",
+        "3815",
+        "1973",
+        "428454.93"
+      ],
+      "baseline": [
+        "2165.6976744186045",
+        "298.8953488372093",
+        "142.32558139534885",
+        "122.09302325581395",
+        "20915.069419"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "407539.86"
+    },
+    {
+      "code": "FS2603B",
+      "category": "Groceries",
+      "start": "2026-03-28 20:00:00",
+      "end": "2026-03-28 22:00:00",
+      "windows": 81,
+      "actual": [
+        "91537",
+        "12721",
+        "6279",
+        "3450",
+        "421552.31"
+      ],
+      "baseline": [
+        "3041.925925925926",
+        "416.75308641975306",
+        "195.98765432098764",
+        "167.0493827160494",
+        "25359.986420"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "396192.32"
+    },
+    {
+      "code": "FS2504C",
+      "category": "Groceries",
+      "start": "2025-04-12 19:00:00",
+      "end": "2025-04-12 21:00:00",
+      "windows": 81,
+      "actual": [
+        "69939",
+        "9877",
+        "4937",
+        "2640",
+        "417536.12"
+      ],
+      "baseline": [
+        "3147.395061728395",
+        "431.2345679012346",
+        "199.33333333333334",
+        "170.64197530864197",
+        "24572.337407"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "392963.78"
+    },
+    {
+      "code": "FS2512B",
+      "category": "Groceries",
+      "start": "2025-12-17 12:00:00",
+      "end": "2025-12-17 14:00:00",
+      "windows": 81,
+      "actual": [
+        "112118",
+        "15340",
+        "7573",
+        "4011",
+        "402381.32"
+      ],
+      "baseline": [
+        "2148.740740740741",
+        "290.04938271604937",
+        "135.53086419753086",
+        "115.04938271604938",
+        "19091.229012"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "383290.09"
+    },
+    {
+      "code": "FS2602A",
+      "category": "Groceries",
+      "start": "2026-02-19 10:00:00",
+      "end": "2026-02-19 12:00:00",
+      "windows": 86,
+      "actual": [
+        "71528",
+        "9885",
+        "4922",
+        "2598",
+        "390047.39"
+      ],
+      "baseline": [
+        "1917.453488372093",
+        "261.8139534883721",
+        "121.25581395348837",
+        "103.4186046511628",
+        "14362.364651"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "375685.03"
+    },
+    {
+      "code": "FS2506C",
+      "category": "Groceries",
+      "start": "2025-06-29 18:00:00",
+      "end": "2025-06-29 20:00:00",
+      "windows": 82,
+      "actual": [
+        "55049",
+        "7395",
+        "3682",
+        "2040",
+        "367745.67"
+      ],
+      "baseline": [
+        "2205.4024390243903",
+        "304.890243902439",
+        "142.1829268292683",
+        "121.26829268292683",
+        "18544.546707"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "349201.12"
+    },
+    {
+      "code": "FS2511A",
+      "category": "Groceries",
+      "start": "2025-11-16 19:00:00",
+      "end": "2025-11-16 21:00:00",
+      "windows": 82,
+      "actual": [
+        "63539",
+        "8615",
+        "4246",
+        "2300",
+        "366521.80"
+      ],
+      "baseline": [
+        "2400.987804878049",
+        "328.9756097560976",
+        "156.609756097561",
+        "133.67073170731706",
+        "20183.168415"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "346338.63"
+    },
+    {
+      "code": "FS2508A",
+      "category": "Groceries",
+      "start": "2025-08-07 12:00:00",
+      "end": "2025-08-07 14:00:00",
+      "windows": 86,
+      "actual": [
+        "64575",
+        "9039",
+        "4506",
+        "2355",
+        "344153.72"
+      ],
+      "baseline": [
+        "2158.5116279069766",
+        "293.27906976744185",
+        "137.98837209302326",
+        "118.23255813953489",
+        "17248.253953"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "326905.47"
+    },
+    {
+      "code": "FS2607B",
+      "category": "Groceries",
+      "start": "2026-07-12 10:00:00",
+      "end": "2026-07-12 12:00:00",
+      "windows": 82,
+      "actual": [
+        "71188",
+        "9978",
+        "5028",
+        "2623",
+        "337197.10"
+      ],
+      "baseline": [
+        "1690.3658536585365",
+        "233.6951219512195",
+        "107.41463414634147",
+        "90.97560975609755",
+        "15364.412805"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "321832.69"
+    },
+    {
+      "code": "FS2502C",
+      "category": "Groceries",
+      "start": "2025-02-22 21:00:00",
+      "end": "2025-02-22 23:00:00",
+      "windows": 81,
+      "actual": [
+        "64277",
+        "8857",
+        "4323",
+        "2334",
+        "316038.10"
+      ],
+      "baseline": [
+        "2498.1111111111113",
+        "336.8395061728395",
+        "160.11111111111111",
+        "137.08641975308643",
+        "21030.124568"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "295007.98"
+    },
+    {
+      "code": "FS2508C",
+      "category": "Groceries",
+      "start": "2025-08-23 19:00:00",
+      "end": "2025-08-23 21:00:00",
+      "windows": 81,
+      "actual": [
+        "75520",
+        "10545",
+        "5355",
+        "2850",
+        "311074.75"
+      ],
+      "baseline": [
+        "3147.395061728395",
+        "431.2345679012346",
+        "199.33333333333334",
+        "170.64197530864197",
+        "24572.337407"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "286502.41"
+    },
+    {
+      "code": "FS2411A",
+      "category": "Groceries",
+      "start": "2024-11-02 18:00:00",
+      "end": "2024-11-02 20:00:00",
+      "windows": 81,
+      "actual": [
+        "56057",
+        "7627",
+        "3722",
+        "1986",
+        "255260.83"
+      ],
+      "baseline": [
+        "2909.358024691358",
+        "397.7654320987654",
+        "186.06172839506172",
+        "159.17283950617283",
+        "23046.269136"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "232214.56"
+    },
+    {
+      "code": "FS2412B",
+      "category": "Groceries",
+      "start": "2024-12-08 18:00:00",
+      "end": "2024-12-08 20:00:00",
+      "windows": 82,
+      "actual": [
+        "28941",
+        "4525",
+        "2725",
+        "1909",
+        "212510.45"
+      ],
+      "baseline": [
+        "2205.4024390243903",
+        "304.890243902439",
+        "142.1829268292683",
+        "121.26829268292683",
+        "18544.546707"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "193965.90"
+    },
+    {
+      "code": "FS2502B",
+      "category": "Groceries",
+      "start": "2025-02-19 10:00:00",
+      "end": "2025-02-19 12:00:00",
+      "windows": 81,
+      "actual": [
+        "51955",
+        "7238",
+        "3655",
+        "1949",
+        "210192.63"
+      ],
+      "baseline": [
+        "1891.8395061728395",
+        "255.97530864197532",
+        "120.4074074074074",
+        "103.0",
+        "16341.241235"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "193851.39"
+    },
+    {
+      "code": "FS2505C",
+      "category": "Groceries",
+      "start": "2025-05-21 10:00:00",
+      "end": "2025-05-21 12:00:00",
+      "windows": 81,
+      "actual": [
+        "56857",
+        "7876",
+        "3974",
+        "2148",
+        "197490.02"
+      ],
+      "baseline": [
+        "1891.8395061728395",
+        "255.97530864197532",
+        "120.4074074074074",
+        "103.0",
+        "16341.241235"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "181148.78"
+    },
+    {
+      "code": "FS2503B",
+      "category": "Groceries",
+      "start": "2025-03-18 20:00:00",
+      "end": "2025-03-18 22:00:00",
+      "windows": 91,
+      "actual": [
+        "21694",
+        "3501",
+        "2118",
+        "1437",
+        "196691.02"
+      ],
+      "baseline": [
+        "2548.3846153846152",
+        "347.25274725274727",
+        "163.58241758241758",
+        "139.96703296703296",
+        "21763.467253"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "174927.55"
+    },
+    {
+      "code": "FS2410B",
+      "category": "Groceries",
+      "start": "2024-10-14 20:00:00",
+      "end": "2024-10-14 22:00:00",
+      "windows": 89,
+      "actual": [
+        "46691",
+        "6485",
+        "3241",
+        "1757",
+        "176305.27"
+      ],
+      "baseline": [
+        "2598.9775280898875",
+        "354.561797752809",
+        "166.73033707865167",
+        "143.07865168539325",
+        "22155.857865"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "154149.41"
+    },
+    {
+      "code": "FS2602B",
+      "category": "Groceries",
+      "start": "2026-02-22 20:00:00",
+      "end": "2026-02-22 22:00:00",
+      "windows": 82,
+      "actual": [
+        "66069",
+        "9106",
+        "4573",
+        "2386",
+        "155576.95"
+      ],
+      "baseline": [
+        "2327.939024390244",
+        "315.1219512195122",
+        "149.70731707317074",
+        "127.9390243902439",
+        "19260.550610"
+      ],
+      "decision": "Consider repeating",
+      "reason": "Orders, purchases and sales rose. Check margin and stock before repeating.",
+      "sales_difference": "136316.40"
+    }
+  ],
+  "output": "outputs/scorecard_716774dcb24b4cb0b3ad030292b15a69/promotion_scorecard.html"
+}
