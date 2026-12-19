@@ -1,9 +1,0 @@
-{
-  "verified_at": "2026-12-18T11:52:22.125289+00:00",
-  "warehouse": "/home/jovyan/lake/warehouse",
-  "verification_mode": "baseline",
-  "baseline_evidence": "/home/jovyan/work/evidence/2026-12-18_111009_historical_table_verification.json",
-  "status": "FAIL",
-  "tables": {},
-  "error": "Invalid snapshot ID for lake.curated.fact_clickstream_event"
-}
