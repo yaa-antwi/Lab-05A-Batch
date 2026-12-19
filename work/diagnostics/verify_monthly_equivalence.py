@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
-"""Compare full rebuild and monthly reprocessing snapshots."""
+"""Compare full rebuild and monthly reprocessing snapshots.
 
+This diagnostic reads historical Iceberg snapshots without
+modifying the curated tables.
+
+The historical verification filename must be supplied explicitly.
+The local Module 5B baseline supplies the protected snapshots.
+"""
+
+import argparse
 import json
+import os
+import re
 import sys
 
 from datetime import datetime, timezone
@@ -11,31 +21,24 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from common.spark_results import compare_rows
 
+from pyspark.sql import functions as F
+
+from common.spark_results import compare_rows
 from common.spark_session import (
     build_spark_session,
     stop_spark_session,
 )
-
 from common.iceberg_checks import (
     require_warehouse,
     current_snapshot,
 )
-
 from common.write_guard import pipeline_access
-
-from pyspark.sql import functions as F
 
 
 EVIDENCE = ROOT / "evidence"
 
 WAREHOUSE = "/home/jovyan/lake/warehouse"
-
-BEFORE = (
-    EVIDENCE
-    / "2026-12-18_111009_historical_table_verification.json"
-)
 
 AFTER = EVIDENCE / "module_5b_baseline.json"
 
@@ -62,14 +65,31 @@ UNCHANGED_TABLES = (
     "fact_promotion_performance",
 )
 
-# Exclude only operational metadata from the
-# reconciliation summary comparison.
 EXCLUDED_COLUMNS = {
     "source_reconciliation_counts": {
         "run_id",
         "built_at",
     },
 }
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        allow_abbrev=False,
+    )
+
+    parser.add_argument(
+        "--before",
+        required=True,
+        metavar="FILENAME",
+        help=(
+            "Historical table verification filename "
+            "captured before the monthly replacements."
+        ),
+    )
+
+    return parser.parse_args()
 
 
 def check(condition, message):
@@ -86,7 +106,6 @@ def qualified(name):
 
 
 def validate_snapshot(value):
-
     value = str(value)
 
     check(
@@ -99,31 +118,71 @@ def validate_snapshot(value):
     return value
 
 
-def load_references():
+def read_evidence(path):
+    """Read an existing evidence file without following symlinks."""
 
-    before = json.loads(BEFORE.read_bytes())
-    after = json.loads(AFTER.read_bytes())
+    check(
+        path.is_file() and not path.is_symlink(),
+        f"Evidence file unavailable: {path}",
+    )
+
+    return json.loads(
+        path.read_text(encoding="utf-8-sig")
+    )
+
+
+def load_references(before_filename):
+    """Load and validate the original and protected snapshots."""
+
+    check(
+        bool(
+            re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}_\d{6}"
+                r"(?:_\d{6})?"
+                r"_historical_table_verification\.json",
+                before_filename,
+            )
+        ),
+        "Expected a historical verification filename "
+        "without a directory.",
+    )
+
+    before_path = EVIDENCE / before_filename
+
+    before = read_evidence(before_path)
+    after = read_evidence(AFTER)
 
     check(
         before["status"] == "PASS",
-        "Full rebuild verification did not pass",
+        "Full rebuild verification did not pass.",
     )
 
     check(
         before["warehouse"] == WAREHOUSE
         and after["warehouse"] == WAREHOUSE,
-        "Unexpected warehouse",
+        "Unexpected historical warehouse.",
+    )
+
+    check(
+        before["snapshots_stable"] is True,
+        "Original verification reported unstable snapshots.",
     )
 
     check(
         before["initial_snapshots"]
         == before["final_snapshots"],
-        "Full rebuild verification changed snapshots",
+        "Full rebuild verification changed snapshots.",
     )
 
     check(
         after["reconciliation_status"] == "PASS",
-        "Module 5B reconciliation did not pass",
+        "Module 5B reconciliation did not pass.",
+    )
+
+    check(
+        after["source_module"] == "05A"
+        and after["target_module"] == "05B",
+        "Unexpected handover modules.",
     )
 
     expected_tables = {
@@ -140,67 +199,92 @@ def load_references():
     check(
         set(old) == expected_tables
         and set(new) == expected_tables,
-        "Unexpected table coverage",
+        "Unexpected historical table coverage.",
     )
 
-    return (
-        {
-            table: validate_snapshot(value)
-            for table, value in old.items()
-        },
-        {
-            table: validate_snapshot(value)
-            for table, value in new.items()
-        },
+    old = {
+        table: validate_snapshot(value)
+        for table, value in old.items()
+    }
+
+    new = {
+        table: validate_snapshot(value)
+        for table, value in new.items()
+    }
+
+    check(
+        old[qualified("fact_clickstream_event")]
+        != new[qualified("fact_clickstream_event")],
+        "The supplied verification does not identify "
+        "a different clickstream snapshot.",
     )
+
+    return old, new
 
 
 def verify_references(spark, old, new):
+    """Confirm that the required snapshots and tags remain available."""
 
     for table in old:
-
         spark.catalog.refreshTable(table)
 
-        snapshots = {
-            str(row["snapshot_id"])
-            for row in (
-                spark.table(table + ".snapshots")
-                .select("snapshot_id").where(F.col("snapshot_id").isin(int(old[table]), int(new[table]))).take(2)
+        expected_ids = {
+            int(old[table]),
+            int(new[table]),
+        }
+
+        rows = (
+            spark.table(table + ".snapshots")
+            .where(
+                F.col("snapshot_id").isin(
+                    *sorted(expected_ids)
+                )
             )
+            .select("snapshot_id")
+            .take(2)
+        )
+
+        available_ids = {
+            int(row["snapshot_id"])
+            for row in rows
         }
 
         check(
-            old[table] in snapshots,
-            f"Full rebuild snapshot missing: {table}",
+            available_ids == expected_ids,
+            f"Required historical snapshot missing: {table}",
+        )
+
+        refs = (
+            spark.table(table + ".refs")
+            .where(F.col("name") == TAG)
+            .select(
+                "name",
+                "type",
+                "snapshot_id",
+            )
+            .take(2)
         )
 
         check(
-            new[table] in snapshots,
-            f"Module 5B snapshot missing: {table}",
+            len(refs) == 1,
+            f"Missing or ambiguous Module 5B tag: {table}",
         )
 
-        refs = {
-            row["name"]: row.asDict()
-            for row in spark.table(
-                table + ".refs"
-            ).where(F.col("name") == TAG).take(2)
-        }
-
-        tag = refs.get(TAG, {})
+        tag = refs[0]
 
         check(
-            tag.get("type", "").upper() == "TAG"
-            and str(tag.get("snapshot_id"))
-            == new[table],
+            tag["type"].upper() == "TAG"
+            and str(tag["snapshot_id"]) == new[table],
             f"Unexpected Module 5B tag: {table}",
         )
 
 
 def read_snapshot(spark, table, snapshot):
+    """Read a specific Iceberg snapshot using Spark time travel."""
 
     return (
         spark.read
-        .option("versionAsOf", snapshot)
+        .option("versionAsOf", str(snapshot))
         .table(table)
     )
 
@@ -213,10 +297,10 @@ def compare_month(
     old_snapshot,
     new_snapshot,
 ):
+    """Compare business records while preserving duplicate counts."""
 
     table = qualified(name)
-
-    start = perf_counter()
+    started = perf_counter()
 
     old = read_snapshot(
         spark,
@@ -236,10 +320,7 @@ def compare_month(
         f"Missing month column: {table}",
     )
 
-    excluded = EXCLUDED_COLUMNS.get(
-        name,
-        set(),
-    )
+    excluded = EXCLUDED_COLUMNS.get(name, set())
 
     old_columns = [
         column
@@ -259,16 +340,12 @@ def compare_month(
     )
 
     old = (
-        old.where(
-            F.col(month_column) == month
-        )
+        old.where(F.col(month_column) == month)
         .select(*old_columns)
     )
 
     new = (
-        new.where(
-            F.col(month_column) == month
-        )
+        new.where(F.col(month_column) == month)
         .select(*old_columns)
     )
 
@@ -287,9 +364,14 @@ def compare_month(
         f"Business data types changed: {table}",
     )
 
+    # The shared helper compares complete records inside Spark.
+    # Only the four aggregate results return to the driver.
     counts = compare_rows(old, new)
-    old_count, new_count = counts["before"], counts["after"]
-    missing, additional = counts["missing"], counts["additional"]
+
+    old_count = counts["before"]
+    new_count = counts["after"]
+    missing = counts["missing"]
+    additional = counts["additional"]
 
     passed = (
         old_count == new_count
@@ -308,7 +390,7 @@ def compare_month(
         "additional_or_changed_rows": additional,
         "excluded_columns": sorted(excluded),
         "seconds": round(
-            perf_counter() - start,
+            perf_counter() - started,
             3,
         ),
         "status": "PASS" if passed else "FAIL",
@@ -330,29 +412,39 @@ def compare_month(
 
 
 def main():
+    args = parse_args()
 
-    run_id = (
-        "monthly_equivalence_"
-        + uuid4().hex
+    run_id = "monthly_equivalence_" + uuid4().hex
+
+    EVIDENCE.mkdir(
+        parents=True,
+        exist_ok=True,
     )
 
-    output = EVIDENCE / (
-        run_id + ".json"
-    )
+    output = EVIDENCE / f"{run_id}.json"
 
     report = {
         "run_id": run_id,
         "started_utc": utc_now(),
         "status": "FAIL",
+        "historical_verification": args.before,
+        "protected_baseline": AFTER.name,
+        "months": list(MONTHS),
         "comparisons": [],
         "unchanged_tables": {},
+        "live_snapshots_stable": False,
+        "protected_tags_stable": False,
     }
 
     print(f"RUN_ID={run_id}", flush=True)
 
     try:
+        check(
+            os.getenv("KK_TRIAL") != "1",
+            "This diagnostic requires the historical catalog.",
+        )
 
-        old, new = load_references()
+        old, new = load_references(args.before)
 
         with pipeline_access(
             run_id,
@@ -364,7 +456,6 @@ def main():
             )
 
             try:
-
                 require_warehouse(spark)
 
                 spark.conf.set(
@@ -372,12 +463,17 @@ def main():
                     "UTC",
                 )
 
-                guard.watch(
+                heads = guard.watch(
                     list(old),
                     lambda table: current_snapshot(
                         spark,
                         table,
                     ),
+                )
+
+                check(
+                    all(heads.values()),
+                    "One or more live tables are missing.",
                 )
 
                 verify_references(
@@ -390,29 +486,23 @@ def main():
                     spark.sparkContext.applicationId
                 )
 
-                for name in UNCHANGED_TABLES:
+                report["spark_version"] = spark.version
 
+                for name in UNCHANGED_TABLES:
                     table = qualified(name)
 
-                    passed = (
-                        old[table] == new[table]
-                    )
+                    passed = old[table] == new[table]
 
-                    report["unchanged_tables"][
-                        table
-                    ] = passed
+                    report["unchanged_tables"][table] = passed
 
                     print(
                         f"UNCHANGED_TABLE={table} "
-                        f"PASS={passed}"
+                        f"PASS={passed}",
+                        flush=True,
                     )
 
                 for month in MONTHS:
-
-                    for name, month_column in (
-                        TABLES.items()
-                    ):
-
+                    for name, month_column in TABLES.items():
                         table = qualified(name)
 
                         result = compare_month(
@@ -424,9 +514,7 @@ def main():
                             new[table],
                         )
 
-                        report["comparisons"].append(
-                            result
-                        )
+                        report["comparisons"].append(result)
 
                 verify_references(
                     spark,
@@ -437,59 +525,58 @@ def main():
                 guard.finish()
 
                 report["live_snapshots_stable"] = True
+                report["protected_tags_stable"] = True
 
                 passed = sum(
                     result["status"] == "PASS"
                     for result in report["comparisons"]
                 )
 
-                total = len(
-                    report["comparisons"]
-                )
+                total = len(report["comparisons"])
+                expected = len(MONTHS) * len(TABLES)
 
                 report["passed_comparisons"] = passed
                 report["total_comparisons"] = total
 
                 print(
-                    f"MONTHLY_COMPARISONS="
-                    f"{passed}/{total}"
+                    f"MONTHLY_COMPARISONS={passed}/{total}",
+                    flush=True,
                 )
 
                 check(
-                    passed == total
-                    and all(
-                        report[
-                            "unchanged_tables"
-                        ].values()
-                    ),
-                    "Monthly equivalence failed",
+                    passed == total == expected,
+                    "Monthly record equivalence failed.",
                 )
 
-                report["status"] = "SUCCESS"
+                check(
+                    all(report["unchanged_tables"].values()),
+                    "A table expected to remain unchanged "
+                    "has a different snapshot.",
+                )
+
+                print(
+                    "TAGS_VERIFIED=9 "
+                    "LIVE_SNAPSHOTS_STABLE=TRUE",
+                    flush=True,
+                )
 
             finally:
-
                 stop_spark_session(spark)
 
+        report["status"] = "SUCCESS"
+
     except BaseException as exc:
-
         report["status"] = "FAIL"
-
-        report["error"] = (
-            f"{type(exc).__name__}: {exc}"
-        )
-
+        report["error"] = f"{type(exc).__name__}: {exc}"
         raise
 
     finally:
-
         report["finished_utc"] = utc_now()
 
         with output.open(
             "x",
             encoding="utf-8",
         ) as stream:
-
             json.dump(
                 report,
                 stream,

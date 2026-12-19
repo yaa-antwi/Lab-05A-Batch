@@ -2,34 +2,71 @@
 .env
 .env.*
 !.env.example
-# Python
+
+# Python cache and temporary files
 __pycache__/
-*.py[cod]
-.venv/
-# Testing
-.pytest_cache/
-# Generated data and run artifacts
+*.tmp
+
+# Source data
 *.csv
 *.parquet
-*.xlsx
-*.json
-*.log
+
+# Generated processing files
 /work/backups/
 /work/indexes/
 /work/logs/
 /work/tests/logs/
 /work/outputs/
 
-# Keep synthetic fixtures and Spark UI images in Git
-!/data/sample/**
+# Exclude generated evidence unless selected below
 /work/evidence/**
+
+# Spark UI evidence
 !/work/evidence/spark-ui/
 !/work/evidence/spark-ui/*.png
 !/work/evidence/spark-ui/*.svg
-!/work/evidence/spark-ui/*.jpg
-!/work/evidence/spark-ui/*.jpeg
-!/work/evidence/spark-ui/*.gif
-!/work/evidence/spark-ui/*.bmp
-!/work/evidence/spark-ui/*.webp
-!/work/evidence/spark-ui/*.tif
-!/work/evidence/spark-ui/*.tiff
+
+# Historical verification and reconciliation
+!/work/evidence/2026-12-18_111009_historical_table_verification.json
+!/work/evidence/2026-12-18_114858_historical_table_verification.json
+!/work/evidence/2026-12-18_115624_553843_handover_reconciliation.json
+!/work/evidence/monthly_equivalence_f9f9b1c9dadc4d1c9d70b1731ba4a5fc.json
+
+# Iceberg maintenance and historical protection
+!/work/evidence/protect_5b_6be59bb853974f6eb91932dfe8ea0d35.json
+!/work/evidence/maintenance_449da64003144554a97d1cafeee9f994.json
+
+# Schema and partition evolution
+!/work/evidence/evolution_inspect_94687b105301420783067cf08fd94e56.json
+!/work/evidence/evolution_experiment_5ea3aecf623a4ad7a49dd9f159b15c12.json
+
+# Compaction and compression measurements
+!/work/evidence/layout_reads_94a101a8cb8e486d9e304326f8aa5d84.json
+
+# Pandas and Spark benchmarks
+!/work/evidence/pandas_dev_*.json
+!/work/evidence/pandas_benchmark_*.json
+!/work/evidence/pandas_history_*.json
+!/work/evidence/spark_benchmark_*.json
+!/work/evidence/spark_history_*.json
+!/work/evidence/spark_stages_*.json
+!/work/evidence/spark_tasks_*.json
+
+# Write protection tests
+!/work/evidence/write_guard_tests.txt
+
+# Pipeline timing directories
+!/work/evidence/timings/
+!/work/evidence/timings/full_rebuild/
+!/work/evidence/timings/monthly_reprocessing/
+
+# Full rebuild measurements
+!/work/evidence/timings/full_rebuild/04_build_curated_tables_20261218_213809_590ff0.log
+!/work/evidence/timings/full_rebuild/04_build_curated_tables_20261218_220032_859456.log
+!/work/evidence/timings/full_rebuild/04_build_curated_tables_20261218_222923_c482f9.log
+
+# Source manifest and monthly reprocessing measurements
+!/work/evidence/timings/monthly_reprocessing/05_reprocess_month_20261218_111924_6817ed.log
+!/work/evidence/timings/monthly_reprocessing/05_reprocess_month_20261218_112940_d0c7be.log
+!/work/evidence/timings/monthly_reprocessing/05_reprocess_month_20261218_113828_5b3946.log
+!/work/evidence/timings/monthly_reprocessing/05_reprocess_month_20261218_114431_513aba.log
