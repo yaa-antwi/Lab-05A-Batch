@@ -12,9 +12,21 @@ __pycache__/
 *.csv
 *.parquet
 *.xlsx
+*.json
 # Allow small synthetic test data
 !data/sample/**
 # Jupyter
 .ipynb_checkpoints/
 *.log
 outputs
+# Evidence folder: keep only images
+work/evidence/**
+!work/evidence/**/*.png
+!work/evidence/**/*.jpg
+!work/evidence/**/*.jpeg
+!work/evidence/**/*.gif
+!work/evidence/**/*.bmp
+!work/evidence/**/*.webp
+!work/evidence/**/*.tif
+!work/evidence/**/*.tiff
+!work/evidence/**/*.svg

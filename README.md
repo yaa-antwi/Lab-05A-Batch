@@ -1,102 +1,145 @@
-# Module 5A resources: Kloud Kart history lab
+# Kloud Kart History and Promotions
 
-Everything runs on your own machine in Docker. You need Docker Desktop (or
-Docker Engine with Compose v2), about 8 GB of free RAM and about 12 GB of free
-disk (the image is about 7 GB; the full history is a few GB).
+A PySpark batch pipeline that processes two years of Kloud Kart's shopper activity and orders, applies Finance corrections and publishes curated Apache Iceberg tables for promotion reporting.
 
-| File | What it is |
-|---|---|
-| `docker-compose.yml` | JupyterLab with PySpark 4.1 (local mode), the Iceberg runtime, the Spark UI, an optional history server, and the 2 GB "laptop" for the Pandas baseline |
-| `spark-defaults.conf` | Mounted into the container: loads Iceberg and defines the catalog `lake` |
-| `generate_history.py` | Rebuilds the two-year export for your cohort |
-| `analyst_promo_report.py` | Adwoa's Pandas script, exactly as she runs it |
-| `.env.example` | Variables to copy into `.env` |
+## Prerequisites
 
-## 1. Start the environment
+- Docker Desktop with Docker Compose
+- PowerShell
+- Internet access during initial setup
+- Sufficient disk space for the generated history and warehouse
 
-```bash
-cp .env.example .env            # set COHORT and a JUPYTER_TOKEN of your own
-docker compose up -d            # first start downloads the image and the Iceberg jar
-docker compose ps               # iceberg-jar should show "exited (0)", spark "running"
+Run all commands from the project root.
+
+## 1. Configure the environment
+
+Create your local environment file.
+
+```powershell
+if (-not (Test-Path ".env")) {
+    Copy-Item ".env.example" ".env"
+}
 ```
 
-Open `http://localhost:8888/lab?token=<your JUPYTER_TOKEN>`. While a Spark
-session is running, its UI is at `http://localhost:4040` (a second session at
-the same time gets 4041). If a port is taken on your machine, change it in `.env`.
+Open `.env`, set `COHORT=cohort_1` and provide your own `JUPYTER_TOKEN`.
 
-The Spark container is pinned to 4 CPUs and 6 GB of memory with no swap. Don't
-change the limits: your measurements have to be comparable with everyone else's.
+Keep the supplied resource limits unchanged.
 
-## 2. Generate the history
+## 2. Start the services
 
-Run the generator inside the container, so it writes straight into the data
-volume:
+```powershell
+docker compose --profile history up -d
+docker compose --profile history ps
+```
 
-```bash
-# a small copy for development (a few minutes)
-docker compose exec spark bash -c 'python /home/jovyan/tools/generate_history.py --cohort "$COHORT" --out /home/jovyan/data/dev --scale 0.02'
+| Service | Address |
+|---|---|
+| JupyterLab | http://localhost:8888 |
+| Spark History Server | http://localhost:18080 |
 
-# the full two-year history (allow 20-40 minutes)
+## 3. Generate the historical data
+
+```powershell
 docker compose exec spark bash -c 'python /home/jovyan/tools/generate_history.py --cohort "$COHORT" --out /home/jovyan/data/history'
 ```
 
-`$COHORT` is read inside the container from your `.env`: set it to the cohort
-name you were given, exactly. The same cohort and scale always produce the
-same data. The output folder must not already contain anything.
+Run this once. Skip this step if the historical exports already exist.
 
-## 3. Where things live
+## 4. Build the curated tables
 
-| Path in the container | Stored in | What goes there |
-|---|---|---|
-| `/home/jovyan/work` | `./work` on your disk | your code, notebooks, ADRs and reports |
-| `/home/jovyan/data` | Docker volume `kk-data` | the generated exports (treat as read-only) |
-| `/home/jovyan/lake/warehouse` | Docker volume `kk-lake` | the Iceberg catalog `lake` |
-| `/home/jovyan/lake/spark-events` | Docker volume `kk-lake` | Spark event logs |
-
-The data and warehouse live in volumes, not in `./work`, because bind-mounted
-folders are slow for thousands of files on Windows and macOS, and that
-slowness would end up in your measurements. Browse them in JupyterLab's
-terminal or with `docker compose exec spark bash`.
-
-## 4. Run a batch job
-
-For anything you time, submit a script rather than running notebook cells:
-
-```bash
-docker compose exec spark spark-submit /home/jovyan/work/jobs/<your_job>.py
+```powershell
+docker compose run --rm spark python `
+    /home/jovyan/work/jobs/run_pipeline.py full --live
 ```
 
-`spark-defaults.conf` sets up Iceberg, the `lake` catalog, 4 GB of driver
-memory and event logging. It deliberately leaves every performance setting at
-Spark's default. Set those in your own code.
+This builds all nine curated tables, applies Finance corrections, calculates promotion performance and validates the published records.
 
-To see the UI of a job that has already finished:
+The full rebuild target is under 20 minutes.
 
-```bash
-docker compose --profile history up -d spark-history
-# then http://localhost:18080
+## 5. Verify the promotion results
+
+```powershell
+docker compose run --rm spark python `
+    /home/jovyan/work/jobs/run_pipeline.py verify --live
 ```
 
-## 5. Run the Pandas baseline
+The verification independently recalculates the promotion results and compares them with the published table.
 
-```bash
-docker compose --profile baseline run --rm pandas
-echo $?     # 137 means the kernel killed it for running out of memory
+## 6. Reprocess a single month
+
+Prepare the source manifest once before the first monthly reprocessing.
+
+```powershell
+docker compose run --rm spark python `
+    /home/jovyan/work/jobs/run_pipeline.py manifest --live
 ```
 
-It runs Adwoa's script against `/home/jovyan/data/history` with 2 GB of memory
-and 2 CPUs, and writes `work/baseline_report.csv` if it gets that far. To point
-it at another generated copy, for example the dev one:
+Preview the selected month without publishing changes.
 
-```bash
-BASELINE_DATASET=dev docker compose --profile baseline run --rm pandas
+```powershell
+docker compose run --rm spark python `
+    /home/jovyan/work/jobs/run_pipeline.py month 2025-03 --live
 ```
 
-Watch its memory from another terminal with `docker stats`.
+After reviewing the preview, apply the replacement.
 
-## 6. Reset
-
-```bash
-docker compose down        # stop; keeps the data, the warehouse and the jar
-docker compose down -v     # also deletes the generated data and the warehouse
+```powershell
+docker compose run --rm spark python `
+    /home/jovyan/work/jobs/run_pipeline.py month 2025-03 --apply --live
 ```
+
+Replace `2025-03` with any business month from `2024-10` to `2026-09`.
+
+The monthly replacement target is under three minutes.
+
+## 7. View the results
+
+Run the following queries through a Spark SQL session configured with the supplied Iceberg catalog.
+
+```sql
+SHOW TABLES IN lake.curated;
+```
+
+```sql
+SELECT *
+FROM lake.curated.fact_promotion_performance
+ORDER BY promo_code;
+```
+
+Expected results for `cohort_1` include:
+
+| Measure | Expected records |
+|---|---:|
+| Accepted shopper events | 107,493,310 |
+| Original order-line versions | 5,310,290 |
+| Corrected order lines | 5,089,479 |
+| Finance instructions | 1,891 |
+| Products | 1,200 |
+| Promotions | 74 |
+
+## 8. Stop the environment
+
+```powershell
+docker compose --profile history stop
+```
+
+Restart using the command in Step 2.
+
+The historical exports and curated tables remain in persistent Docker volumes.
+
+Do not use `docker compose down -v` unless you intend to remove the stored data.
+
+## Documentation
+
+| Document | Description |
+|---|---|
+| [Data findings](work/docs/data_findings.md) | Source problems and reconciliation |
+| [Architecture decisions](work/docs/decisions/) | Design decisions and trade-offs |
+| [Runtime report](work/docs/runtime_report.md) | Benchmarks, tuning and performance |
+| [Client memo](work/docs/client_memo.md) | Business findings and recommendations |
+| [Improvement](work/docs/improvement.md) | Interactive promotion scorecard |
+| [Recovery runbook](work/docs/runbooks/recovery.md) | Failure recovery and safe reprocessing |
+| [Module 5B handover](work/docs/module_5b_handover.md) | Historical baseline and downstream integration |
+| [Postmortems](work/docs/postmortems/) | Incident drill reviews |
+
+If a pipeline operation fails, follow the recovery runbook before retrying.

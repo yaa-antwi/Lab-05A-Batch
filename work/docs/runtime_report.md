@@ -1,593 +1,320 @@
-# Runtime and performance report
+# Batch runtime and performance report
 
 ## Target
 
-Evaluate whether Kloud Kart can process its historical data
-at today's volume and at approximately triple that volume
-without purchasing additional infrastructure.
+Rebuild Kloud Kart’s two-year curated history in **under 20 minutes** and replace one business month in **under 3 minutes** without changing other months. Determine whether the analyst’s promotion report can run locally at today’s volume and at approximately three times that volume.
 
-The performance requirements are:
-
-- Identify where and why the supplied Pandas report fails,
-  including its peak memory and largest successful tested scale.
-- Execute an equivalent Spark report under the supplied
-  resource limits.
-- Explain execution performance using measured stage, shuffle,
-  spill and task-distribution evidence.
-- Measure the effect of partitioning, shuffle settings,
-  adaptive execution and curated file layout.
-- Complete a full curated history rebuild in under 20 minutes.
-- Reprocess one month in under 3 minutes without changing
-  unrelated monthly partitions.
+**The optimised rebuild finished in 18m 13.470s.** All three monthly replacements finished within the limit. August 2026 took 179.0 seconds, leaving one second to spare. The local Spark report completed at both volumes. I would keep the current local setup and measure the full pipeline at triple volume before committing to a cluster.
 
 ## Method
 
 ### Hardware / container spec
 
-All reported benchmark executions used the supplied Docker
-environment and cohort_1 historical exports.
+I used the supplied local Docker environment on Windows with WSL2, cohort `cohort_1` and the history from 1 October 2024 through 30 September 2026. I checked the CPU, memory and swap limits inside the containers.
 
 | Resource | Pandas | Spark |
 |---|---:|---:|
-| CPU allocation | 2 | 4 |
-| Memory limit | 2,048 MiB | 6,144 MiB |
+| CPU limit | 2 | 4 |
+| Container memory limit | 2,048 MiB | 6,144 MiB |
 | Swap allowance | 0 | 0 |
-| Execution environment | Local container | Local container |
-| Spark version | N/A | 4.1.2 |
-| Shuffle partitions | N/A | 200 |
-| Adaptive Query Execution | N/A | Enabled |
-| Maximum file partition bytes | N/A | 128 MiB |
+| Execution | Single Python process for the report | Spark 4.1.2 in local mode |
+| Driver memory | — | 4 GiB within the container limit |
 
-Resource limits were verified from the container's control
-group configuration before benchmark execution.
-
-Peak memory was obtained from the container's memory.peak
-counter. Memory exhaustion was verified using memory.events
-and Docker's OOMKilled status.
-
-No resource limits were increased during the experiments.
+The starting Spark settings were 200 shuffle partitions, Adaptive Query Execution (AQE) enabled and a 128 MiB maximum input partition size. The curated tables use Apache Iceberg 1.11.0.
 
 ### What was timed, from which event to which event
 
-The supplied Pandas analyst script was executed without
-changing its reporting logic.
+- **Pandas.** I timed the unchanged analyst script from process launch until exit or termination. I measured peak container memory and checked the out-of-memory kill counter. A failed run’s duration is time to failure.
+- **Spark analyst report.** The workload timer ran from session readiness through source checks, reading, transformations, aggregation, collection and report writing. Total elapsed time also included session setup, any requested comparison and shutdown. I reproduced the analyst’s calculation for this comparison. The curated pipeline separately resolves resends, order versions, Finance corrections and comparable ordinary days.
+- **Full rebuild.** The runner started its clock inside the container before Spark submission and stopped after the submitted process exited. This includes startup, transformations, validation, writes, readbacks and shutdown. Docker container creation and data generation are outside the timer. I used the isolated trial warehouse.
+- **Monthly replacement.** I measured the logged job duration from entry to the terminal status, including the applied writes and verification. A dry run previews the change. Only applied runs count towards the three-minute target. Preparing the source manifest took 86.9 seconds separately.
+- **Layout queries.** I timed each query through result collection. I compared the same date and category filters across layouts and checked the results. For each run I summed input bytes across its completed Spark stages, then took the median across runs. These counters measure input reported by Spark. File sizes measure storage.
 
-The benchmark wrapper measured elapsed time from launching
-the analyst process until its completion or failure.
+### Intermediate data persistence and cache management
 
-The equivalent Spark implementation preserved the analyst's
-promotion-window calculations, event counts, distinct order
-counts, cancellation exclusion and revenue calculations.
+The full rebuild and monthly reprocessing jobs reuse several intermediate datasets during validation, reconciliation, aggregation and publication.
 
-The Spark workload timer started after Spark session
-initialisation and included source contract checks, source
-reading, transformations, aggregation, result collection
-and report writing.
+Spark evaluates transformations lazily. Without persistence, separate actions against the same intermediate dataset can cause Spark to repeat earlier transformations, including reading source files, resolving duplicate records and calculating corrected orders.
 
-Total Spark elapsed time additionally included session
-initialisation, validation where requested and shutdown.
+I used explicit persistence for intermediate datasets that are needed more than once. The storage level depends on the size of the dataset and the available container memory.
 
-The 0.025x Spark execution included additional validation
-of loaded record counts and comparison against the Pandas
-report. This validation was excluded from its workload
-runtime but included in total elapsed time and peak memory.
+| Intermediate dataset | Storage level | Reason |
+|---|---|---|
+| Normalised clickstream events | DISK_ONLY | The historical clickstream contains more than 107 million records. Keeping the entire intermediate dataset in memory would place unnecessary pressure on the driver. |
+| Order history | MEMORY_AND_DISK | The same order versions support validation, correction processing and publication. |
+| Current and corrected orders | MEMORY_AND_DISK | Reused when applying Finance corrections, calculating revenue and producing promotion results. |
+| Finance correction audit | MEMORY_AND_DISK | Reused during reconciliation and publication. |
+| Source reconciliation counts | MEMORY_AND_DISK | Reused during validation and publication. |
+| Source exceptions | DISK_ONLY | Keeps exception processing from competing unnecessarily with other operations for memory. |
+| Promotion performance | MEMORY_AND_DISK | Reused during validation, comparison and publication. |
 
-The raw analyst benchmark is separate from the curated
-history rebuild. It deliberately preserves the original
-analyst report's logic rather than applying the curated
-pipeline's deduplication, Finance corrections or ordinary-day
-promotion comparisons.
+Calling `persist()` registers the intended storage level. Spark materialises the intermediate data when an action requires it. The pipeline uses actions such as counts and aggregations to calculate and validate the records before subsequent operations reuse them.
+
+With `DISK_ONLY`, Spark stores the persisted partitions on local disk. With `MEMORY_AND_DISK`, Spark keeps partitions in memory where possible and uses local disk when sufficient memory is unavailable.
+
+This allows the pipeline to trade additional local disk access for reduced recomputation and more controlled memory usage within the 6 GiB container limit.
+
+#### Cache lifecycle
+
+Both the full rebuild and monthly reprocessing jobs manage persisted DataFrames within the lifetime of the Spark application.
+
+1. Register an intermediate DataFrame for persistence.
+2. Materialise the required partitions through an action.
+3. Reuse the persisted data during subsequent processing and validation.
+4. Complete the required table writes and read-back checks.
+5. Release each tracked DataFrame using `unpersist(blocking=True)`.
+6. Stop the Spark session.
+
+The cleanup runs inside a `finally` block so that it is attempted following successful execution and handled failures. Using `blocking=True` makes the application wait for Spark to remove the persisted blocks before proceeding with normal shutdown.
+
+An abrupt process termination can prevent the cleanup block from running. Recovery therefore does not depend on cached data surviving a failed application.
+
+The persisted intermediate data is temporary. Subsequent applications reconstruct their intermediate datasets from the retained source files and committed tables. Releasing the cache does not remove raw exports, curated records, Iceberg snapshots or protected historical versions.
+
+The operating system may retain recently accessed files in its own filesystem cache after the Spark application exits. I did not explicitly clear that cache between benchmark runs. Consequently, separate application submissions do not guarantee identical cold-start conditions.
+
+I did not isolate the runtime saved by persistence in a separate experiment. The reported pipeline durations include the combined effects of persistence, transformation logic, validation, publication and cleanup.
 
 ### Runs, warm or cold, and which figure is reported
 
-Each reported processing benchmark represents one measured
-execution in a newly launched container.
+I launched separate containers for the analyst benchmarks and pipeline submissions. I did not clear the host’s filesystem cache. The first rebuild was a trial and the second was labelled warm because it reused the warehouse. Neither label guarantees a particular cache state.
 
-Operating-system and storage caches were not explicitly
-cleared. Therefore, these executions cannot be classified
-as controlled cold-cache or warm-cache measurements.
-
-The recorded elapsed times are individual observations,
-not statistically established median or p95 estimates.
-
-Failed executions report time to failure rather than
-successful report runtime.
-
-The tested datasets were:
-
-| Dataset | Generator scale | Approximate disk footprint |
-|---|---:|---:|
-| dev | 0.020x | 113 MiB |
-| benchmark_0025 | 0.025x | 123 MiB |
-| benchmark_0035 | 0.035x | 142 MiB |
-| benchmark_005 | 0.050x | 170 MiB |
-| history | 1.000x | 2.1 GiB |
-| history_3x | 3.000x | 5.7 GiB |
-
-The triple-volume dataset was generated using a separate
-experimental copy of generate_history.py, with the maximum
-permitted scale extended from 2.0 to 3.0.
-
-The original generator, original raw exports and existing
-curated tables were preserved.
+Each analyst configuration, individual month and optimised rebuild has one observation. For each layout and compression query I discarded one warm-up and report the median of three measured runs. I alternated codec order between measured runs. The monthly summary describes three different months. It does not estimate variability for one month. I leave p95 unreported because the samples are too small to estimate it reliably.
 
 ### How to reproduce
 
-Run the Pandas benchmark:
+Run PowerShell from the project root with Docker running and the same cohort exports available. Use separate output directories for generated scales. Keep the original history unchanged.
 
-    docker compose --profile baseline run --rm --entrypoint python pandas /home/jovyan/work/jobs/14_benchmark_pandas.py --dataset history
+~~~powershell
+$jobs = '/home/jovyan/work/jobs'
+docker compose --profile history up -d
 
-Replace history with the required dataset name to reproduce
-the other Pandas experiments.
+# Compare the supplied report and its Spark equivalent.
+foreach ($dataset in 'dev','benchmark_0025','benchmark_0035','benchmark_005','history','history_3x') {
+    docker compose --profile baseline run --rm pandas "$jobs/14_benchmark_pandas.py" --dataset $dataset
+    if ($dataset -in 'benchmark_0025','history','history_3x') {
+        docker compose run --rm spark python "$jobs/15_benchmark_spark.py" --dataset $dataset
+    }
+}
+~~~
 
-Run the equivalent Spark benchmark at the largest successful
-Pandas scale:
+The full Pandas sweep used generator scales 0.02, 0.025, 0.035, 0.05, 1 and 3. The corresponding dataset names were `dev`, `benchmark_0025`, `benchmark_0035`, `benchmark_005`, `history` and `history_3x`. For parity at 0.025×, pass `--validate-counts --reference` followed by the matching Pandas report’s container path to the Spark job.
 
-    docker compose run --rm spark python /home/jovyan/work/jobs/15_benchmark_spark.py --dataset benchmark_0025 --validate-counts --reference /home/jovyan/work/evidence/pandas_benchmark_0025_c2162fb9988249dca8b63ed8841e83ed.csv
+Use the same 1× Spark report as the reference for all four tuning runs. Each row below changes one setting from the control.
 
-Run Spark at today's volume:
+~~~powershell
+$reference = Read-Host 'Container path to the 1x Spark reference CSV'
+foreach ($config in @('200 true 134217728','32 true 134217728','200 false 134217728','200 true 67108864')) {
+    $shuffle, $aqe, $bytes = $config.Split(' ')
+    docker compose run --rm spark spark-submit `
+        --conf "spark.sql.shuffle.partitions=$shuffle" `
+        --conf "spark.sql.adaptive.enabled=$aqe" `
+        --conf "spark.sql.files.maxPartitionBytes=$bytes" `
+        "$jobs/15_benchmark_spark.py" --dataset history --reference $reference
+}
+~~~
 
-    docker compose run --rm spark python /home/jovyan/work/jobs/15_benchmark_spark.py --dataset history
+Use the optimised Job 04 for the final timing. The measured run mounted the trial implementation over Job 04 for that container. If the optimised version is already installed as Job 04, the commands use it directly when the trial file is absent. The following commands write only to the trial warehouse. Stop on a failed job and inspect its status before continuing.
 
-Run Spark at triple volume:
+~~~powershell
+$runner = "$jobs/run_pipeline.py"
+$trial = 'work/jobs/04_build_curated_tables_trial.py'
+if (Test-Path -LiteralPath $trial -PathType Leaf) {
+    docker compose run --rm --volume "${PWD}/${trial}:${jobs}/04_build_curated_tables.py:ro" spark python $runner full --label trial
+} elseif (Select-String -Quiet -Path work/jobs/04_build_curated_tables.py -Pattern 'BROADCAST_ID_HINT') {
+    docker compose run --rm spark python $runner full --label trial
+} else {
+    throw 'Optimised Job 04 is missing'
+}
+if ($LASTEXITCODE -ne 0) { throw 'Full rebuild failed' }
+docker compose run --rm spark python $runner manifest
+if ($LASTEXITCODE -ne 0) { throw 'Manifest preparation failed' }
+foreach ($month in '2025-03','2026-08','2024-11') {
+    docker compose run --rm spark python $runner month $month
+    if ($LASTEXITCODE -ne 0) { throw 'Monthly preview failed' }
+    if ((Read-Host "Review $month and type APPLY to replace this trial month") -ne 'APPLY') { break }
+    docker compose run --rm spark python $runner month $month --apply
+    if ($LASTEXITCODE -ne 0) { throw 'Monthly replacement failed' }
+}
+~~~
 
-    docker compose run --rm spark python /home/jovyan/work/jobs/15_benchmark_spark.py --dataset history_3x
+For the monthly comparison use the job’s terminal duration. The runner also prints a broader submission time. Run the following experiments separately with the protected history already available.
 
-Start the Spark History Server:
-
-    docker compose --profile history up -d
-
-Open:
-
-    http://localhost:18080
-
-The recorded Spark applications are:
-
-| Dataset | Application ID |
-|---|---|
-| 0.025x | local-1797605014502 |
-| 1x | local-1797605156836 |
-| 3x | local-1797606100071 |
-
-Benchmark reports, execution plans, stage metrics, task
-summaries and visual evidence are retained in work/evidence/.
+~~~powershell
+docker compose run --rm spark python "$jobs/13_evolve_curated_tables.py" --experiment
+docker compose run --rm spark python "$jobs/16_benchmark_compression.py"
+docker compose run --rm spark python "$jobs/17_demonstrate_maintenance.py"
+~~~
 
 ## Results
 
-### Pandas capacity investigation
+### Curated pipeline
 
 | Scenario | Runs | Median | p95 | Worst | Target met? |
 |---|---:|---:|---:|---:|---|
-| Pandas 0.020x | 1 | N/A | N/A | 37.956s | Yes - completed |
-| Pandas 0.025x | 1 | N/A | N/A | 36.353s | Yes - completed |
-| Pandas 0.035x | 1 | N/A | N/A | N/A | No - OOM |
-| Pandas 0.050x | 1 | N/A | N/A | N/A | No - OOM |
-| Pandas 1x | 1 | N/A | N/A | N/A | No - OOM |
-| Pandas 3x | 1 | N/A | N/A | N/A | No - OOM |
+| Full rebuild before optimisation | 2 | 20m 28.577s | — | 20m 34.170s | No, both exceeded 20 minutes |
+| Full rebuild with resend ID hint | 1 | 18m 13.470s | — | 18m 13.470s | Yes, 106.530s to spare |
+| March 2025 replacement | 1 | 160.7s | — | 160.7s | Yes |
+| August 2026 replacement | 1 | 179.0s | — | 179.0s | Yes |
+| November 2024 replacement | 1 | 135.2s | — | 135.2s | Yes |
+| Across the three applied months | 3 | 160.7s | — | 179.0s | Yes, 3 of 3 |
 
-For successful single-run scenarios, the Worst column
-contains the only observed runtime. Failed runs have no
-successful runtime.
+All nine output tables matched their expected row counts. The rebuild produced 107,493,310 accepted events, 5,089,479 current order lines and 74 promotion results. All five transactional sources balanced independently.
 
-The target in this table is successful report completion
-within the assigned resource limits.
+The monthly previews took 129.0s, 171.0s and 121.0s respectively. I checked other months for unintended changes and compared the six monthly tables against the full rebuild in both directions. All 18 comparisons returned zero missing and zero additional rows. The product, promotion and promotion-performance snapshots stayed unchanged. These months had no Finance audit or exception rows, and the global promotion write was skipped each time.
 
-| Scale | Peak memory | Allocation used | Time to failure | Outcome |
+### Where Pandas stopped
+
+| Scale | Peak memory | Time to completion or failure | Result |
+|---|---:|---:|---|
+| 0.020× | 1,604.74 MiB | 37.956s | Completed |
+| **0.025×** | **1,759.27 MiB** | **36.353s** | **Largest successful scale tested** |
+| 0.035× | 2,048 MiB | 31.195s | Killed for memory exhaustion |
+| 0.050× | 2,048 MiB | 35.443s | Killed for memory exhaustion |
+| 1× | 2,048 MiB | 35.354s | Killed for memory exhaustion |
+| 3× | 2,048 MiB | 11.781s | Killed for memory exhaustion |
+
+At 0.025×, Pandas read 9,198 event files and 25 order files, loaded 2,701,380 events and 133,211 order lines, and wrote 74 results. At 0.035×, the event file count was still 9,198, but the process reached the memory ceiling before announcing the order read. The 1× run also stopped during the clickstream phase.
+
+The script keeps each file’s DataFrame in a list, then concatenates the frames. Decoded columns, the individual frames and the combined result can coexist in memory. Compressed disk size therefore understates the working memory required. The logs locate the failure before the order read but cannot identify the exact allocation that failed. The 2,048 MiB peak is the enforced limit, not an estimate of the memory needed to finish.
+
+### Local Spark analyst report
+
+| Scale | Workload | Total elapsed | Peak memory | Outcome |
 |---|---:|---:|---:|---|
-| 0.020x | 1,604.74 MiB | 78.36% | N/A | Success |
-| 0.025x | 1,759.27 MiB | 85.90% | N/A | Success |
-| 0.035x | 2,048 MiB | 100% | 31.195s | OOM killed |
-| 0.050x | 2,048 MiB | 100% | 35.443s | OOM killed |
-| 1x | 2,048 MiB | 100% | 35.354s | OOM killed |
-| 3x | 2,048 MiB | 100% | 11.781s | OOM killed |
+| 0.025× | 68.632s | 83.388s | 1,841.91 MiB | 74 rows, no differences from Pandas |
+| 1× | 79.205s | 84.540s | 3,555.75 MiB | 74 rows |
+| 3× | 127.365s | 135.652s | 2,874.75 MiB | 74 rows |
 
-The largest successful tested Pandas scale was 0.025x,
-which loaded 2,701,380 clickstream records and 133,211
-order lines and produced 74 promotion records.
+Pandas finished first on the largest dataset both engines completed. At 1× and 3× only Spark completed under its assigned limits. The 3× Spark workload took 60.8% longer than the 1× workload. The smaller observed 3× peak does not establish a trend in memory demand.
 
-It consumed 1,759.27 MiB of its 2,048 MiB allocation,
-leaving approximately 288.73 MiB of memory headroom.
+### Spark UI and execution behaviour
 
-The smallest tested failing scale was 0.035x.
-
-The exact maximum sustainable scale was not established.
-
-#### Where Pandas failed
-
-The failing executions stopped after logging the start of
-clickstream file reading and before logging the start of
-order file reading.
-
-The supplied script eagerly reads the Parquet files into
-individual DataFrames and concatenates them into a larger
-DataFrame.
-
-It subsequently converts timestamps and joins the events
-with the product catalogue.
-
-These operations can require substantial memory for the
-source DataFrames, combined DataFrame and intermediate
-results.
-
-The evidence establishes memory exhaustion during
-clickstream preparation. It does not identify the exact
-allocation or operation that triggered the failure.
-
-The failures were confirmed by:
-
-- Container peak memory reaching 2,048 MiB.
-- A recorded out-of-memory kill.
-- Analyst child-process exit code -9.
-- Docker OOMKilled=true.
-- No completed promotion report.
-
-The original Pandas implementation is therefore unsuitable
-for the tested full historical workload within its assigned
-resource allocation.
-
-### Equivalent Spark workload
-
-| Scenario | Runs | Median | p95 | Worst | Target met? |
-|---|---:|---:|---:|---:|---|
-| Spark 0.025x | 1 | N/A | N/A | 68.632s | Yes - completed |
-| Spark 1x | 1 | N/A | N/A | 79.205s | Yes - completed |
-| Spark 3x | 1 | N/A | N/A | 127.365s | Yes - completed |
-
-| Scale | Workload runtime | Total elapsed | Peak memory | Allocation used |
-|---|---:|---:|---:|---:|
-| 0.025x | 68.632s | 83.388s | 1,841.91 MiB | 29.98% |
-| 1x | 79.205s | 84.540s | 3,555.75 MiB | 57.87% |
-| 3x | 127.365s | 135.652s | 2,874.75 MiB | 46.79% |
-
-All three Spark executions completed successfully and
-produced 74 promotion records with nine output columns.
-
-At 0.025x, the Spark implementation loaded the same
-2,701,380 clickstream records and 133,211 order lines
-reported by Pandas.
-
-The report comparison detected no differences across the
-74 promotion records.
-
-Pandas completed the small workload faster, while Spark
-completed the larger workloads that Pandas could not
-complete within its allocated resources.
-
-### Actual volume comparison
-
-The main processing stages reported the following input
-record counts:
-
-| Metric | 1x | 3x | Ratio |
-|---|---:|---:|---:|
-| Clickstream input records | 107,923,377 | 323,905,718 | 3.001x |
-| Order input records | 5,310,290 | 15,928,907 | 3.000x |
-| Clickstream files | 9,229 | 9,291 | 1.007x |
-| Order files | 25 | 25 | 1.000x |
-| Spark workload runtime | 79.205s | 127.365s | 1.608x |
-
-The observed processing volume was approximately three
-times today's volume.
-
-Spark workload runtime increased by 60.80%, rather than
-increasing proportionally with the input record count.
-
-These are execution-stage input metrics, not a replacement
-for the independent raw-source reconciliation counts.
-
-### Spark execution metrics
-
-| Metric | 0.025x | 1x | 3x |
-|---|---:|---:|---:|
-| Completed stages | 18 | 12 | 13 |
-| Tasks | 9,799 | 9,522 | 9,645 |
-| Input MiB | 92.72 | 189.50 | 414.46 |
-| Shuffle read MiB | 0.28 | 2.97 | 7.94 |
-| Shuffle write MiB | 0.27 | 2.96 | 7.93 |
-| Memory spill MiB | 0 | 0 | 0 |
-| Disk spill MiB | 0 | 0 | 0 |
-| Cumulative task GC time | 7.023s | 4.425s | 9.566s |
-
-The 0.025x application includes additional validation
-stages. The primary scalability comparison therefore
-uses the 1x and 3x applications.
-
-Both completed without reported execution spill.
-
-The triple-volume application recorded 7.93 MiB of
-shuffle writes. This represents approximately 1.91%
-of its cumulative reported stage input bytes.
-
-The final physical execution plan confirms:
-
-- Column pruning.
-- Predicate pushdown.
-- Broadcast joins.
-- Partial aggregation.
-- Broadcast exchange reuse.
-- Adaptive shuffle partition coalescing.
-- Adaptive conversion of selected sort-merge joins
-  into broadcast hash joins.
-
-These execution strategies are consistent with the
-observed low shuffle volume and successful processing
-within the assigned memory allocation.
-
-Their individual performance contributions have not yet
-been isolated through controlled experiments.
-
-### File-discovery overhead
-
-The triple-volume Spark Jobs tab identifies two initial
-file-discovery jobs.
-
-| Source | Paths discovered | Duration |
+| Completed-stage measure | 1× | 3× |
 |---|---:|---:|
-| Legacy clickstream | 69 | 2s |
-| Platform clickstream | 9,222 | 40s |
+| Stages | 12 | 13 |
+| Tasks | 9,522 | 9,645 |
+| Input reported by Spark | 189.50 MiB | 414.46 MiB |
+| Shuffle read / write | 2.97 / 2.96 MiB | 7.94 / 7.93 MiB |
+| Memory / disk spill | 0 / 0 MiB | 0 / 0 MiB |
+| Cumulative task garbage collection | 4.425s | 9.566s |
 
-Together, these jobs accounted for 9,291 tasks, or
-approximately 96.3% of the application's completed-stage
-task count.
+The 3× report completed its jobs and stages. The raw report moved under 8 MiB in each shuffle direction and recorded no spill. That explains why I examined input work and task duration before increasing shuffle parallelism. The curated rebuild performs additional joins and writes and has a different shuffle profile.
 
-The platform file-discovery job alone took 40 seconds.
+![Completed jobs for the triple-volume analyst report](spark-ui/spark_3x_completed_jobs.webp)
 
-This establishes that a substantial portion of the workload
-involves discovering source files rather than processing
-business records.
+![Thirteen completed stages for the triple-volume report](spark-ui/spark_3x_completed_stages.webp)
 
-The raw exports must remain unchanged. The finding supports
-investigating curated file layout and compaction rather
-than modifying the original source files.
+[Open the full Spark SQL adaptive execution plan for the 3× run](spark-ui/spark_3x_adaptive_execution_dag.svg)
 
-### Uneven task execution
+| Stage | Tasks | Median task | Slowest task | Slowest / median | Median / maximum input records |
+|---|---:|---:|---:|---:|---:|
+| 1× clickstream, stage 4 | 303 | 159 ms | 6,108 ms | 38.42× | 43,059 / 5,315,467 |
+| 3× clickstream, stage 6 | 332 | 420 ms | 5,342 ms | 12.72× | 131,103 / 6,297,434 |
+| 1× orders, stage 5 | 9 | 1,370 ms | 2,127 ms | 1.55× | 425,898 / 1,096,036 |
+| 3× orders, stage 5 | 10 | 3,599 ms | 4,388 ms | 1.22× | 1,274,591 / 2,935,401 |
 
-| Workload | Tasks | Median duration | Maximum duration | Max/median |
-|---|---:|---:|---:|---:|
-| Clickstream 1x | 303 | 159ms | 6,108ms | 38.42x |
-| Clickstream 3x | 332 | 420ms | 5,342ms | 12.72x |
-| Orders 1x | 9 | 1,370ms | 2,127ms | 1.55x |
-| Orders 3x | 10 | 3,599ms | 4,388ms | 1.22x |
+At 1× the largest event task read 123.45 times the median record count. At 3× the ratio was 48.03. The order stages were more balanced. These distributions show uneven input work. They do not identify a particular product or category as the cause.
 
-| Workload | Minimum records | Median records | Maximum records | Max/median |
-|---|---:|---:|---:|---:|
-| Clickstream 1x | 23,796 | 43,059 | 5,315,467 | 123.45x |
-| Clickstream 3x | 0 | 131,103 | 6,297,434 | 48.03x |
-| Orders 1x | 152,021 | 425,898 | 1,096,036 | 2.57x |
-| Orders 3x | 456,492 | 1,274,591 | 2,935,401 | 2.30x |
+![Current-volume clickstream task duration and input distribution](spark-ui/spark_1x_clickstream_task_metrics.webp)
 
-The clickstream stages exhibit substantial input-record
-imbalance and uneven task durations.
-
-The source layout, including monthly legacy files, daily
-platform files and numerous small microbatch files, is
-a plausible contributor to this imbalance.
-
-The independent task distributions do not establish that
-the task with the most records was also the slowest task.
-
-The order stages exhibit substantially lower imbalance.
-
-Neither workload recorded execution spill. Additional
-memory, key salting and repartitioning are therefore not
-introduced without a demonstrated need.
-
-### Curated pipeline performance targets
-
-| Scenario | Runs | Median | p95 | Worst | Target met? |
-|---|---:|---:|---:|---:|---|
-| Earlier full curated rebuild | 1 | N/A | N/A | 19m06.4s | Yes - earlier implementation |
-| Monthly dry-run | 1 | N/A | N/A | 168s | Not established |
-| Final full curated rebuild | Pending | N/A | N/A | N/A | Pending |
-| Final monthly apply | Pending | N/A | N/A | N/A | Pending |
-
-The earlier full rebuild completed within the 20-minute
-requirement, with 53.6 seconds of headroom.
-
-The monthly dry-run completed in 168 seconds. However,
-it did not measure the complete publication and validation
-of a monthly reprocessing operation.
-
-The under-three-minute monthly apply target is therefore
-not yet established.
-
-The earlier rebuild measurement must also be distinguished
-from the final implementation containing the additional
-publication and recovery safeguards.
-
-### Supporting evidence
-
-Pandas measurements:
-
-- evidence/pandas_dev_fed3dfd122bf4acfa12a733d5db434f6.json
-- evidence/pandas_benchmark_0025_c2162fb9988249dca8b63ed8841e83ed.json
-- evidence/pandas_benchmark_0035_116df150aab74890b50711d6948c5e30.json
-- evidence/pandas_benchmark_005_8e6a7c6bb4d7496886a21a02f9f8d7eb.json
-- evidence/pandas_history_b0bd3b5b225141fe933509a697202266.json
-- evidence/pandas_history_3x_93c19a0a589842798573327f35dae4b2.json
-
-Spark measurements:
-
-- evidence/spark_benchmark_0025_1186215c7b904fc49218706946c5af7d.json
-- evidence/spark_history_be310f32f0df4c3d86441379ece051dd.json
-- evidence/spark_history_3x_35a5c0467a78473881c613dcff1279d9.json
-- evidence/spark_history_3x_35a5c0467a78473881c613dcff1279d9.plan.txt
-- evidence/spark_stage_metrics.csv
-- evidence/spark_task_skew.csv
-- evidence/spark_task_input_distribution.csv
-
-Spark UI evidence:
-
-![Triple-volume completed jobs](../evidence/spark_3x_completed_jobs.png)
-
-![Triple-volume completed stages](../evidence/spark_3x_completed_stages.png)
-
-![Today's volume task distribution](../evidence/spark_1x_clickstream_task_metrics.png)
-
-![Triple-volume task distribution](../evidence/spark_3x_clickstream_task_metrics.png)
-
-[Triple-volume adaptive execution DAG](../evidence/spark_3x_adaptive_execution_dag.svg)
+![Triple-volume clickstream task duration and input distribution](spark-ui/spark_3x_clickstream_task_metrics.webp)
 
 ## Before / after
 
-### Processing implementation comparison
+### Analyst report tuning at 1×
+
+I used the effective settings recorded by Spark. The control ran through `spark-submit` with 200 shuffle partitions, AQE enabled and 128 MiB input partitions. It took 150.934s. The earlier 79.205s volume test used a different launch path and ran in a different session. Using it as the tuning control would exaggerate the differences. All four tuning runs matched the same 74-row Spark reference.
 
 | Query / stage | Before | After | Change |
-|---|---|---|---|
-| Analyst report 0.025x | Pandas: 36.353s | Spark: 68.632s | Spark 88.79% slower |
-| Analyst report 1x | Pandas: OOM | Spark: 79.205s | Successful completion |
-| Analyst report 3x | Pandas: OOM | Spark: 127.365s | Successful completion |
-| Report correctness 0.025x | 74 promotions | 74 promotions | No detected differences |
+|---|---:|---:|---:|
+| Shuffle partitions, 200 to 32 | 150.934s | 161.237s | 10.303s slower |
+| AQE, enabled to disabled | 150.934s | 174.397s | 23.463s slower |
+| Maximum file partition size, 128 to 64 MiB | 150.934s | 161.387s | 10.453s slower |
+| AQE enabled to disabled, completed tasks | 9,522 | 10,188 | 666 more |
+| AQE enabled to disabled, shuffle read | 2.956 MiB | 5.003 MiB | 2.047 MiB more |
+| AQE enabled to disabled, shuffle write | 2.949 MiB | 3.955 MiB | 1.006 MiB more |
+| 128 to 64 MiB, event scan tasks | 303 | 611 | 308 more |
+| 128 to 64 MiB, median event task | 366 ms | 199 ms | 167 ms shorter |
+| 128 to 64 MiB, slowest event task | 9,064 ms | 5,573 ms | 3,491 ms shorter |
 
-This comparison measures two processing implementations
-under their respective assigned resource allocations.
+Reducing the input partition size shortened individual tasks but more than doubled the number of scan tasks. Both runs read 189.494 MiB across completed stages. The slowest-to-median ratio rose from 24.77× to 28.01×. The additional tasks did not improve overall runtime. I retained 128 MiB, 200 shuffle partitions and AQE.
 
-It is not an isolated comparison of processing engines
-under identical hardware conditions.
+### Full rebuild and resend verification
 
-### Volume comparison
-
-| Query / stage | Before | After | Change |
-|---|---|---|---|
-| Spark report runtime | 79.205s | 127.365s | +60.80% |
-| Clickstream input records | 107,923,377 | 323,905,718 | +200.12% |
-| Order input records | 5,310,290 | 15,928,907 | +199.96% |
-| Peak container memory | 3,555.75 MiB | 2,874.75 MiB | -19.15% |
-| Shuffle write | 2.96 MiB | 7.93 MiB | +167.91% |
-| Memory spill | 0 MiB | 0 MiB | No change |
-| Disk spill | 0 MiB | 0 MiB | No change |
-| Clickstream median task duration | 159ms | 420ms | +164.15% |
-| Clickstream maximum task duration | 6,108ms | 5,342ms | -12.54% |
-| Clickstream input imbalance | 123.45x | 48.03x | -61.09% |
-
-The reduction in observed peak memory and maximum task
-duration at triple volume is recorded as a measured outcome.
-
-It is not attributed to AQE, garbage collection or another
-specific optimisation without controlled evidence.
-
-### Execution tuning
+The first two guarded rebuilds took 1,222.983s and 1,234.170s. I compared the optimised run with the second run because both wrote into an existing trial warehouse.
 
 | Query / stage | Before | After | Change |
-|---|---|---|---|
-| Shuffle partition configuration | 200 | Pending | Pending |
-| Adaptive Query Execution | Enabled | Pending | Pending |
-| File partition sizing | 128 MiB | Pending | Pending |
+|---|---:|---:|---:|
+| Source reading | 50.5s | 42.4s | 8.1s faster |
+| Clickstream processing | 610.1s | 513.4s | 96.7s faster |
+| Resend verification within clickstream processing | About 114.6s | About 70.3s | About 44.3s faster |
+| Orders and Finance | 83.7s | 90.3s | 6.6s slower |
+| Reconciliation | 45.6s | 48.0s | 2.4s faster |
+| Promotion performance | 67.2s | 56.5s | 10.7s faster |
+| All Iceberg writes | 361.9s | 327.8s | 34.1s faster |
+| **End-to-end rebuild** | **1,234.170s** | **1,093.470s** | **140.700s faster, 11.4%** |
 
-The current execution plan confirms that adaptive execution
-was active. Its isolated runtime benefit remains unmeasured.
+The warm rebuild’s resend verification took about 114 seconds. The trial asked Spark to broadcast only distinct resend IDs when the existing count was between 1 and 500,000. Above that threshold, or when the count is unknown, Spark selects the strategy. The trial requested the hint for 429,495 resends. All matched one original each, with zero differences across 11 fields.
 
-### Curated partition layout
+Resend verification is part of the clickstream total. Counting both as separate savings would overstate the improvement. Source reads and writes also changed between runs. The runtime log confirms the hint was requested. I did not verify the final physical join operator. The single optimised observation establishes a successful finish within the target. It cannot attribute all 140.700 seconds to the join hint.
 
-The existing curated tables use monthly partitioning.
+### Monthly and category layouts
 
-Adwoa's baseline query measurements were recovered from
-the existing Spark execution evidence.
-
-| Query / stage | Before | After | Change |
-|---|---|---|---|
-| Events: 90 days, all categories | 1.535s | Pending | Pending |
-| Events: 90 days, Phones | 1.048s | Pending | Pending |
-| Events: one day, Phones | 0.272s | Pending | Pending |
-| Orders: 90 days, all categories | 1.574s | Pending | Pending |
-| Orders: 90 days, Phones | 0.738s | Pending | Pending |
-| Orders: one day, Phones | 0.225s | Pending | Pending |
-
-The baseline represents the median of three measured
-executions per query following one warm-up execution.
-
-The corresponding baseline input-byte measurements are:
-
-| Query | Input bytes before | Input bytes after |
-|---|---:|---:|
-| Events: 90 days, all categories | 738,884 | Pending |
-| Events: 90 days, Phones | 1,086,472 | Pending |
-| Events: one day, Phones | 434,802 | Pending |
-| Orders: 90 days, all categories | 238,134 | Pending |
-| Orders: 90 days, Phones | 436,650 | Pending |
-| Orders: one day, Phones | 145,670 | Pending |
-
-Supporting baseline evidence:
-
-- evidence/adwoa_before_b6032e4de9404479b93e64423e8fe94d.json
-- evidence/adwoa_before_recovered_e5d08aef0afb45399b4468f428aea567.json
-
-The after measurements will be recorded following the
-controlled partition-layout investigation.
-
-### File layout and maintenance
+I used one populated experimental Iceberg table containing 16,351,581 events. I added a column and then added category to the monthly partition specification. The table identity, snapshot, three files and stored bytes stayed unchanged through both metadata changes. Replacing August alone then left 10,833,740 rows in two monthly files alongside 5,517,841 rows in five month-and-category files. The final physical rewrite covered only this experimental dataset and took 64.281s.
 
 | Query / stage | Before | After | Change |
-|---|---|---|---|
-| Curated live file count | Pending consolidation | Pending | Pending |
-| Average data-file size | Pending consolidation | Pending | Pending |
-| Compression comparison | Pending | Pending | Pending |
-| Compaction effect | Pending consolidation | Pending | Pending |
-| Snapshot expiry effect | Pending | Pending | Pending |
-| Orphan-file cleanup effect | Pending | Pending | Pending |
+|---|---:|---:|---:|
+| Monthly to physically rewritten layout, data files | 3 | 15 | 12 more |
+| Average file size | 85.05 MiB | 17.25 MiB | Smaller files |
+| Total size | 267,553,440 bytes | 271,241,127 bytes | 3,687,687 more bytes |
+| 90 days, all categories | 2.902s | 1.631s | 43.81% faster |
+| 90 days, Phones | 1.599s | 0.748s | 53.20% faster |
+| One day, Phones | 0.486s | 0.332s | 31.80% faster |
 
-Existing maintenance evidence will be reused where applicable.
-No maintenance operation will be repeated solely to populate
-this table.
+| Query | Monthly input bytes | Metadata-only input bytes | Rewritten input bytes | Metadata-only median |
+|---|---:|---:|---:|---:|
+| 90 days, all categories | 233,904 | 233,904 | 1,151,810 | 2.654s |
+| 90 days, Phones | 233,904 | 233,904 | 234,614 | 1.474s |
+| One day, Phones | 78,330 | 78,330 | 78,286 | 0.434s |
+
+The metadata change left the input counters unchanged. After the rewrite, the all-category query read about 4.92 times as many bytes, while the Phones queries read almost the same amount. The faster median queries therefore cannot be explained by lower measured input alone.
+
+I retained monthly partitions in the live history. They match the unit of reprocessing and produced fewer files. Category partitioning merits reconsideration if Adwoa’s 90-day queries become the main workload and repeated tests on a broader history confirm the runtime benefit. All nine protected tags and live table snapshots remained unchanged during the experiment.
+
+### Compression
+
+I compared the same 16,351,581 records using hash distribution and a 128 MiB target file size. Both written datasets passed record comparison. The target size guides file creation and does not guarantee the final compressed size.
+
+| Query / stage | Before | After | Change |
+|---|---:|---:|---:|
+| Codec | Snappy | Zstandard | Same source records |
+| Data files | 5 | 4 | One fewer |
+| Average file size | 72.554 MiB | 65.035 MiB | 7.519 MiB smaller |
+| Total storage | 362.772 MiB | 260.140 MiB | 28.29% less |
+| Write time | 68.813s | 60.218s | 12.49% faster |
+| 90 days, all categories | 3.032s | 2.203s | 27.34% faster |
+| 90 days, Phones | 1.302s | 1.397s | 7.30% slower |
+| One day, Phones | 0.447s | 0.452s | About 1% slower |
+
+I favour Zstandard for its storage saving and faster broad scan in this trial. Snappy had slightly lower median times for both Phones queries. File counts also differed, so the comparison includes the effect of file layout.
+
+### Small files and maintenance
+
+| Query / stage | Before | After | Change |
+|---|---:|---:|---:|
+| Active promotion report files | 63 | 1 | 62 fewer files to open |
+| Active data-file size | 531,450 bytes | 17,976 bytes | 513,474 fewer bytes |
+| Promotion rows | 74 | 74 | Count preserved |
+| Rehearsal snapshot expiry | 3 snapshots | 2 snapshots | 956 data bytes reclaimed in 10.515s |
+| Rehearsal orphan cleanup | 1 confirmed orphan | 0 remaining | 940 bytes reclaimed in 2.900s |
+
+Compaction combined the live report’s 63 small files into one while preserving the protected baseline tag. The old snapshot still references its files, so the active-file reduction cannot be counted as immediately freed disk space. In a separate disposable table, expiry removed the unprotected intermediate snapshot. The tagged original and current versions remained readable and matched their expected contents after both maintenance operations.
 
 ## Caveats
 
-- The processing benchmarks used the assigned but unequal
-  resource allocations. They do not isolate engine efficiency
-  under identical hardware conditions.
-
-- Each volume benchmark has one measured execution.
-  Statistically meaningful median, p95 and run-to-run
-  variability estimates are unavailable.
-
-- The operating-system cache state was not controlled.
-
-- Spark workload runtime excludes session initialisation,
-  while total elapsed time includes it. The Pandas wrapper
-  includes analyst-process startup and polling overhead.
-
-- Peak memory represents container-level consumption,
-  including runtime and supporting processes. It is not
-  exclusively DataFrame or JVM execution memory.
-
-- The exact Pandas allocation responsible for memory
-  exhaustion was not identified.
-
-- The largest successful tested Pandas scale was 0.025x.
-  The exact capacity boundary remains unverified.
-
-- Spark and Pandas report equivalence was established at
-  0.025x only. Pandas failed at 1x and 3x, preventing
-  equivalent independent comparisons at those scales.
-
-- The triple-volume generator required an experimental
-  extension beyond the original supported scale limit.
-  The original generator was preserved.
-
-- The analyst benchmark does not establish that the entire
-  curated pipeline meets its performance targets at
-  triple volume.
-
-- Stage input metrics are cumulative execution measurements
-  and must not be interpreted as unique source-storage size
-  or independent raw-row reconciliation.
-
-- Task-duration and input-record distributions establish
-  imbalance but do not independently establish join-key
-  skew or a causal relationship between individual tasks.
-
-- Zero execution spill does not mean zero memory pressure,
-  zero disk I/O or zero operational risk.
-
-- The isolated benefits of shuffle tuning, adaptive
-  execution and partition evolution remain outstanding.
-
-- The monthly dry-run does not establish the complete
-  monthly apply runtime.
-
-- DuckDB was considered but was not available in the
-  supplied environment and was not benchmarked. Its
-  suitability remains unverified.
-
-- Existing historical snapshots and Module 5B references
-  must remain protected during subsequent experiments.  
+- **Capacity.** The local Spark report completed at triple volume. The full curated rebuild and monthly replacements were timed at today’s volume. The triple-volume report cannot establish that a triple-volume rebuild will meet the same deadline.
+- **Comparison limits.** Spark had twice the CPUs and three times the memory of Pandas. The benchmark establishes what each supplied configuration completed. It does not establish that every single-machine alternative would fail within 2 GiB. Pandas completed at 0.025× and failed at 0.035×. The exact cutoff remains unknown.
+- **Reliability.** Both unoptimised runner submissions missed the target. The optimised version passed once. August’s one-second margin and the separate manifest cost matter when scheduling a recovery. A month containing Finance changes or a global report rewrite may take longer.
+- **Measurement gaps.** The compression experiment measured stored bytes and query duration. It did not establish per-codec scan bytes. The live compaction measured file counts, active sizes and row counts. A matched query before and after compaction was unavailable, so I make no claim about its effect on query runtime or bytes scanned.
+- **Interpretation.** Peak memory includes the container’s processes. Cumulative task times can overlap. A Spark task’s input counter, a compressed file’s size and physical disk traffic measure different things. I used each only for its stated comparison.

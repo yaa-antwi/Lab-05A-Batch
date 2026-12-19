@@ -13,7 +13,6 @@ def build_spark_session(app_name, master=None):
         .appName(app_name)
         .config("spark.ui.showConsoleProgress", "false")
         .config("spark.sql.session.timeZone", "UTC")
-        .config("spark.sql.adaptive.enabled", "true")
     )
 
     if master:
@@ -24,6 +23,9 @@ def build_spark_session(app_name, master=None):
     optional_settings = {
         "KK_SHUFFLE_PARTITIONS":
             "spark.sql.shuffle.partitions",
+
+        "KK_AQE_ENABLED":
+            "spark.sql.adaptive.enabled",
 
         "KK_AQE_PARTITION_BYTES":
             "spark.sql.adaptive.advisoryPartitionSizeInBytes",

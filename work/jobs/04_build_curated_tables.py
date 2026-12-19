@@ -567,7 +567,7 @@ def normalise_clickstream(
     return df.select(*available_columns)
 
 
-def verify_platform_resends(platform_source, logger):
+def verify_platform_resends(platform_source, logger, *, resend_rows=None):
     """Compare every resend with its original using all 11 payload fields."""
     require_columns(
         platform_source,
@@ -588,6 +588,14 @@ def verify_platform_resends(platform_source, logger):
     resend_ids = resends.select(
         "event_id"
     ).distinct()
+
+    # Only hint the narrow key set. The existing outcome counts bound its
+    # cardinality without an extra Spark action. For larger or unknown inputs
+    # (including callers that omit the count), leave planning to Spark.
+    hint_keys = resend_rows is not None and 0 < resend_rows <= 500_000
+    logger.info("RESEND_ROWS=%s BROADCAST_ID_HINT=%s", resend_rows, hint_keys)
+    if hint_keys:
+        resend_ids = F.broadcast(resend_ids)
 
     originals = (
         platform
@@ -690,7 +698,15 @@ def build_events(sources, products, logger, cached):
         logger.info("EVENT_COUNT source=%s outcome=%s type=%s rows=%s",
                     row["source_system"], row["outcome"], row["event_type"], row["count"])
     if any(row["outcome"] == "duplicate_resend" for row in stats):
-        verify_platform_resends(events_all.where(F.col("source_system") == "platform"), logger)
+        platform_resends = sum(
+            row["count"] for row in stats
+            if row["source_system"] == "platform" and row["outcome"] == "duplicate_resend"
+        )
+        verify_platform_resends(
+            events_all.where(F.col("source_system") == "platform"),
+            logger,
+            resend_rows=platform_resends,
+        )
 
     curated = events_all.where(F.col("outcome") == "accepted").select(*CURATED_EVENT_COLUMNS)
 
