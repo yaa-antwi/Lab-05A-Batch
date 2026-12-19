@@ -1,0 +1,326 @@
+{
+  "run_id": "evolution_experiment_5ea3aecf623a4ad7a49dd9f159b15c12",
+  "mode": "experiment",
+  "status": "SUCCESS",
+  "started_utc": "2026-12-19T21:10:25.942103+00:00",
+  "experimental_table": "lake.evolution_trial.clickstream_ca03d0368c40",
+  "states": {
+    "A_monthly": {
+      "metadata": {
+        "version": 1,
+        "uuid": "c290354b-1b5c-45aa-97ed-19731a182c7e",
+        "schema_id": 0,
+        "spec_id": 0,
+        "snapshot": "7999395142648458284",
+        "partition_fields": [
+          "event_month"
+        ]
+      },
+      "files": {
+        "files": 3,
+        "records": 16351581,
+        "bytes": 267553440,
+        "min_bytes": 88464363,
+        "avg_bytes": 89184480.0,
+        "median_bytes": 88646694,
+        "max_bytes": 90442383,
+        "specifications": [
+          {
+            "spec_id": 0,
+            "files": 3,
+            "records": 16351581
+          }
+        ]
+      }
+    },
+    "schema_evolved": {
+      "metadata": {
+        "version": 2,
+        "uuid": "c290354b-1b5c-45aa-97ed-19731a182c7e",
+        "schema_id": 1,
+        "spec_id": 0,
+        "snapshot": "7999395142648458284",
+        "partition_fields": [
+          "event_month"
+        ]
+      },
+      "files": {
+        "files": 3,
+        "records": 16351581,
+        "bytes": 267553440,
+        "min_bytes": 88464363,
+        "avg_bytes": 89184480.0,
+        "median_bytes": 88646694,
+        "max_bytes": 90442383,
+        "specifications": [
+          {
+            "spec_id": 0,
+            "files": 3,
+            "records": 16351581
+          }
+        ]
+      }
+    },
+    "B_metadata_only": {
+      "metadata": {
+        "version": 3,
+        "uuid": "c290354b-1b5c-45aa-97ed-19731a182c7e",
+        "schema_id": 1,
+        "spec_id": 1,
+        "snapshot": "7999395142648458284",
+        "partition_fields": [
+          "event_month",
+          "category"
+        ]
+      },
+      "files": {
+        "files": 3,
+        "records": 16351581,
+        "bytes": 267553440,
+        "min_bytes": 88464363,
+        "avg_bytes": 89184480.0,
+        "median_bytes": 88646694,
+        "max_bytes": 90442383,
+        "specifications": [
+          {
+            "spec_id": 0,
+            "files": 3,
+            "records": 16351581
+          }
+        ]
+      }
+    },
+    "mixed_specifications": {
+      "metadata": {
+        "version": 4,
+        "uuid": "c290354b-1b5c-45aa-97ed-19731a182c7e",
+        "schema_id": 1,
+        "spec_id": 1,
+        "snapshot": "8346510315242062534",
+        "partition_fields": [
+          "event_month",
+          "category"
+        ]
+      },
+      "files": {
+        "files": 7,
+        "records": 16351581,
+        "bytes": 268416815,
+        "min_bytes": 5901854,
+        "avg_bytes": 38345259.28571428,
+        "median_bytes": 26140081,
+        "max_bytes": 88646694,
+        "specifications": [
+          {
+            "spec_id": 0,
+            "files": 2,
+            "records": 10833740
+          },
+          {
+            "spec_id": 1,
+            "files": 5,
+            "records": 5517841
+          }
+        ]
+      }
+    },
+    "C_physical_evolution": {
+      "metadata": {
+        "version": 8,
+        "uuid": "c290354b-1b5c-45aa-97ed-19731a182c7e",
+        "schema_id": 1,
+        "spec_id": 1,
+        "snapshot": "8776701361050608824",
+        "partition_fields": [
+          "event_month",
+          "category"
+        ]
+      },
+      "files": {
+        "files": 15,
+        "records": 16351581,
+        "bytes": 271241127,
+        "min_bytes": 5850684,
+        "avg_bytes": 18082741.8,
+        "median_bytes": 16217558,
+        "max_bytes": 31044565,
+        "specifications": [
+          {
+            "spec_id": 1,
+            "files": 15,
+            "records": 16351581
+          }
+        ]
+      }
+    }
+  },
+  "checks": {
+    "schema_evolution": true,
+    "partition_evolution": true,
+    "mixed_specifications": true,
+    "monthly_isolation": true,
+    "absent_category_removed": true,
+    "empty_month_replacement": true,
+    "full_overwrite": true,
+    "record_preservation": true,
+    "null_categories_preserved": true,
+    "analytical_correctness": true,
+    "historical_snapshot": true,
+    "all_experimental_checks": true,
+    "live_metadata_unchanged": true,
+    "live_snapshots_unchanged": true,
+    "protected_tags_unchanged": true
+  },
+  "benchmarks": {
+    "A_monthly": {
+      "90d_all": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          1.5710431659999813,
+          1.523970014999918,
+          1.6060944899999186
+        ],
+        "median_seconds": 1.5710431659999813,
+        "worst_seconds": 1.6060944899999186,
+        "result_rows": 450
+      },
+      "90d_phones": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          1.3060630919999312,
+          0.9088899940001056,
+          1.023481046000029
+        ],
+        "median_seconds": 1.023481046000029,
+        "worst_seconds": 1.3060630919999312,
+        "result_rows": 90
+      },
+      "1d_phones": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          0.45983569899999566,
+          0.42009212300001764,
+          0.3516461059999756
+        ],
+        "median_seconds": 0.42009212300001764,
+        "worst_seconds": 0.45983569899999566,
+        "result_rows": 1
+      }
+    },
+    "B_metadata_only": {
+      "90d_all": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          1.4915277140000853,
+          1.3142263989999492,
+          1.3052336089999699
+        ],
+        "median_seconds": 1.3142263989999492,
+        "worst_seconds": 1.4915277140000853,
+        "result_rows": 450
+      },
+      "90d_phones": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          0.8136457339999197,
+          0.9519142200000488,
+          1.473587709999947
+        ],
+        "median_seconds": 0.9519142200000488,
+        "worst_seconds": 1.473587709999947,
+        "result_rows": 90
+      },
+      "1d_phones": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          0.3813742549999688,
+          0.35883674299998347,
+          0.3970912510000062
+        ],
+        "median_seconds": 0.3813742549999688,
+        "worst_seconds": 0.3970912510000062,
+        "result_rows": 1
+      }
+    },
+    "C_physical_evolution": {
+      "90d_all": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          1.1082837989999916,
+          0.7911186660001022,
+          0.8832303720000709
+        ],
+        "median_seconds": 0.8832303720000709,
+        "worst_seconds": 1.1082837989999916,
+        "result_rows": 450
+      },
+      "90d_phones": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          0.4306737259998954,
+          0.48823587500010035,
+          0.4934842430000117
+        ],
+        "median_seconds": 0.48823587500010035,
+        "worst_seconds": 0.4934842430000117,
+        "result_rows": 90
+      },
+      "1d_phones": {
+        "runs": 3,
+        "warmup_runs": 1,
+        "seconds": [
+          0.22025687599989396,
+          0.19020149600009972,
+          0.19548557100006292
+        ],
+        "median_seconds": 0.19548557100006292,
+        "worst_seconds": 0.22025687599989396,
+        "result_rows": 1
+      }
+    }
+  },
+  "write_seconds": {
+    "baseline_create": 41.63119004600003,
+    "august_replacement": 21.927981607999982,
+    "physical_rewrite": 45.498655564000046
+  },
+  "spark_application_id": "local-1797714627195",
+  "spark_version": "4.1.2",
+  "spark_settings": {
+    "shuffle_partitions": "200",
+    "aqe_enabled": "true",
+    "max_partition_bytes": "134217728b"
+  },
+  "source_snapshot": "5722477216298672572",
+  "expected_records": 16351581,
+  "comparison": {
+    "90d_all": {
+      "monthly_seconds": 1.5710431659999813,
+      "metadata_only_seconds": 1.3142263989999492,
+      "physical_evolution_seconds": 0.8832303720000709,
+      "improvement_percent": 43.780642625571154
+    },
+    "90d_phones": {
+      "monthly_seconds": 1.023481046000029,
+      "metadata_only_seconds": 0.9519142200000488,
+      "physical_evolution_seconds": 0.48823587500010035,
+      "improvement_percent": 52.29653964690163
+    },
+    "1d_phones": {
+      "monthly_seconds": 0.42009212300001764,
+      "metadata_only_seconds": 0.3813742549999688,
+      "physical_evolution_seconds": 0.19548557100006292,
+      "improvement_percent": 53.466023213185856
+    }
+  },
+  "tags_verified": 9,
+  "finished_utc": "2026-12-19T21:19:01.121715+00:00"
+}

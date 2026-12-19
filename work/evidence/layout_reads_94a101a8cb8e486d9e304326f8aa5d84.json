@@ -1,0 +1,539 @@
+{
+  "run_id": "layout_reads_94a101a8cb8e486d9e304326f8aa5d84",
+  "started_utc": "2026-12-19T21:53:05.370151+00:00",
+  "status": "SUCCESS",
+  "maintenance_evidence": "maintenance_449da64003144554a97d1cafeee9f994.json",
+  "requested_pair": "8a42019c880d",
+  "compaction_only": false,
+  "live_snapshots_stable": true,
+  "protected_tags_stable": true,
+  "spark_application_id": "local-1797717186940",
+  "spark_version": "4.1.2",
+  "live_snapshots_before": {
+    "lake.curated.fact_clickstream_event": "5722477216298672572",
+    "lake.curated.fact_order_line_original": "5768927378473089144",
+    "lake.curated.fact_order_line_corrected": "8902756748379442050",
+    "lake.curated.finance_correction_audit": "1406441178470895542",
+    "lake.curated.dim_product": "1148888691938865054",
+    "lake.curated.dim_promotion": "1102103681111503652",
+    "lake.curated.source_reconciliation_counts": "1709924908344396283",
+    "lake.curated.source_exceptions": "7101190170818128627",
+    "lake.curated.fact_promotion_performance": "8583197818151556329"
+  },
+  "compaction_snapshots": {
+    "before": "8765383268677351757",
+    "after": "8583197818151556329"
+  },
+  "compaction_file_stats": {
+    "before": {
+      "files": 63,
+      "bytes": 531450,
+      "under_32_mib": 63,
+      "physical_records": 74
+    },
+    "after": {
+      "files": 1,
+      "bytes": 17976,
+      "under_32_mib": 1,
+      "physical_records": 74
+    }
+  },
+  "compaction_measurements": {
+    "before": {
+      "result_rows": 74,
+      "warmup_runs": 1,
+      "measured_runs": 3,
+      "median_seconds": 0.43062051600009,
+      "worst_seconds": 0.7453926560001491,
+      "median_input_bytes": 420168,
+      "runs": [
+        {
+          "run": 1,
+          "seconds": 0.7453926560001491,
+          "input_bytes": 420168,
+          "completed": [
+            39
+          ],
+          "skipped": [],
+          "reused": [],
+          "job_ids": [
+            30
+          ]
+        },
+        {
+          "run": 2,
+          "seconds": 0.43062051600009,
+          "input_bytes": 420168,
+          "completed": [
+            40
+          ],
+          "skipped": [],
+          "reused": [],
+          "job_ids": [
+            31
+          ]
+        },
+        {
+          "run": 3,
+          "seconds": 0.31239907300005143,
+          "input_bytes": 420168,
+          "completed": [
+            43
+          ],
+          "skipped": [],
+          "reused": [],
+          "job_ids": [
+            34
+          ]
+        }
+      ]
+    },
+    "after": {
+      "result_rows": 74,
+      "warmup_runs": 1,
+      "measured_runs": 3,
+      "median_seconds": 0.10598920100028408,
+      "worst_seconds": 0.11455493999983446,
+      "median_input_bytes": 6460,
+      "runs": [
+        {
+          "run": 1,
+          "seconds": 0.11455493999983446,
+          "input_bytes": 6460,
+          "completed": [
+            38
+          ],
+          "skipped": [],
+          "reused": [],
+          "job_ids": [
+            29
+          ]
+        },
+        {
+          "run": 2,
+          "seconds": 0.0991046969998024,
+          "input_bytes": 6460,
+          "completed": [
+            41
+          ],
+          "skipped": [],
+          "reused": [],
+          "job_ids": [
+            32
+          ]
+        },
+        {
+          "run": 3,
+          "seconds": 0.10598920100028408,
+          "input_bytes": 6460,
+          "completed": [
+            42
+          ],
+          "skipped": [],
+          "reused": [],
+          "job_ids": [
+            33
+          ]
+        }
+      ]
+    }
+  },
+  "compression_snapshots": {
+    "lake.compression_trial.clickstream_snappy_8a42019c880d": "8585474558947899880",
+    "lake.compression_trial.clickstream_zstd_8a42019c880d": "8789274078863838101"
+  },
+  "compression_tables": {
+    "snappy": {
+      "table": "lake.compression_trial.clickstream_snappy_8a42019c880d",
+      "files": 5,
+      "records": 16351581,
+      "bytes": 380393836,
+      "snapshot": "8585474558947899880"
+    },
+    "zstd": {
+      "table": "lake.compression_trial.clickstream_zstd_8a42019c880d",
+      "files": 4,
+      "records": 16351581,
+      "bytes": 272776249,
+      "snapshot": "8789274078863838101"
+    }
+  },
+  "compression_measurements": {
+    "90d_all": {
+      "snappy": {
+        "result_rows": 450,
+        "warmup_runs": 1,
+        "measured_runs": 3,
+        "median_seconds": 1.4171845949999806,
+        "worst_seconds": 1.495974534999732,
+        "median_input_bytes": 391064,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 1.495974534999732,
+            "input_bytes": 391064,
+            "completed": [
+              65,
+              67
+            ],
+            "skipped": [
+              66
+            ],
+            "reused": [],
+            "job_ids": [
+              50,
+              49
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 1.4171845949999806,
+            "input_bytes": 391064,
+            "completed": [
+              68,
+              70
+            ],
+            "skipped": [
+              69
+            ],
+            "reused": [],
+            "job_ids": [
+              52,
+              51
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 1.2961310669998056,
+            "input_bytes": 391064,
+            "completed": [
+              77,
+              79
+            ],
+            "skipped": [
+              78
+            ],
+            "reused": [],
+            "job_ids": [
+              58,
+              57
+            ]
+          }
+        ]
+      },
+      "zstd": {
+        "result_rows": 450,
+        "warmup_runs": 1,
+        "measured_runs": 3,
+        "median_seconds": 1.149170554000193,
+        "worst_seconds": 1.254326595999828,
+        "median_input_bytes": 312586,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 1.149170554000193,
+            "input_bytes": 312586,
+            "completed": [
+              62,
+              64
+            ],
+            "skipped": [
+              63
+            ],
+            "reused": [],
+            "job_ids": [
+              48,
+              47
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 1.254326595999828,
+            "input_bytes": 312586,
+            "completed": [
+              71,
+              73
+            ],
+            "skipped": [
+              72
+            ],
+            "reused": [],
+            "job_ids": [
+              54,
+              53
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 1.055850391000149,
+            "input_bytes": 312586,
+            "completed": [
+              74,
+              76
+            ],
+            "skipped": [
+              75
+            ],
+            "reused": [],
+            "job_ids": [
+              56,
+              55
+            ]
+          }
+        ]
+      }
+    },
+    "90d_phones": {
+      "snappy": {
+        "result_rows": 90,
+        "warmup_runs": 1,
+        "measured_runs": 3,
+        "median_seconds": 0.8370924689997992,
+        "worst_seconds": 0.9316008949999741,
+        "median_input_bytes": 731032,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 0.8370924689997992,
+            "input_bytes": 731032,
+            "completed": [
+              89,
+              91
+            ],
+            "skipped": [
+              90
+            ],
+            "reused": [],
+            "job_ids": [
+              66,
+              65
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 0.7986210639996898,
+            "input_bytes": 731032,
+            "completed": [
+              92,
+              94
+            ],
+            "skipped": [
+              93
+            ],
+            "reused": [],
+            "job_ids": [
+              68,
+              67
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 0.9316008949999741,
+            "input_bytes": 731032,
+            "completed": [
+              101,
+              103
+            ],
+            "skipped": [
+              102
+            ],
+            "reused": [],
+            "job_ids": [
+              74,
+              73
+            ]
+          }
+        ]
+      },
+      "zstd": {
+        "result_rows": 90,
+        "warmup_runs": 1,
+        "measured_runs": 3,
+        "median_seconds": 0.6986915229999795,
+        "worst_seconds": 0.7459386099999392,
+        "median_input_bytes": 587018,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 0.6740823950003687,
+            "input_bytes": 587018,
+            "completed": [
+              86,
+              88
+            ],
+            "skipped": [
+              87
+            ],
+            "reused": [],
+            "job_ids": [
+              64,
+              63
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 0.6986915229999795,
+            "input_bytes": 587018,
+            "completed": [
+              95,
+              97
+            ],
+            "skipped": [
+              96
+            ],
+            "reused": [],
+            "job_ids": [
+              70,
+              69
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 0.7459386099999392,
+            "input_bytes": 587018,
+            "completed": [
+              98,
+              100
+            ],
+            "skipped": [
+              99
+            ],
+            "reused": [],
+            "job_ids": [
+              72,
+              71
+            ]
+          }
+        ]
+      }
+    },
+    "1d_phones": {
+      "snappy": {
+        "result_rows": 1,
+        "warmup_runs": 1,
+        "measured_runs": 3,
+        "median_seconds": 0.3087873810000019,
+        "worst_seconds": 0.31624148099990634,
+        "median_input_bytes": 291616,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 0.28490277899982175,
+            "input_bytes": 291616,
+            "completed": [
+              113,
+              115
+            ],
+            "skipped": [
+              114
+            ],
+            "reused": [],
+            "job_ids": [
+              82,
+              81
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 0.31624148099990634,
+            "input_bytes": 291616,
+            "completed": [
+              116,
+              118
+            ],
+            "skipped": [
+              117
+            ],
+            "reused": [],
+            "job_ids": [
+              84,
+              83
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 0.3087873810000019,
+            "input_bytes": 291616,
+            "completed": [
+              125,
+              127
+            ],
+            "skipped": [
+              126
+            ],
+            "reused": [],
+            "job_ids": [
+              90,
+              89
+            ]
+          }
+        ]
+      },
+      "zstd": {
+        "result_rows": 1,
+        "warmup_runs": 1,
+        "measured_runs": 3,
+        "median_seconds": 0.25892492000002676,
+        "worst_seconds": 0.31467084199994133,
+        "median_input_bytes": 291522,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 0.31467084199994133,
+            "input_bytes": 291522,
+            "completed": [
+              110,
+              112
+            ],
+            "skipped": [
+              111
+            ],
+            "reused": [],
+            "job_ids": [
+              80,
+              79
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 0.24877340899956835,
+            "input_bytes": 291522,
+            "completed": [
+              119,
+              121
+            ],
+            "skipped": [
+              120
+            ],
+            "reused": [],
+            "job_ids": [
+              86,
+              85
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 0.25892492000002676,
+            "input_bytes": 291522,
+            "completed": [
+              122,
+              124
+            ],
+            "skipped": [
+              123
+            ],
+            "reused": [],
+            "job_ids": [
+              88,
+              87
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "compression_snapshots_stable": true,
+  "tags_verified": 9,
+  "measurement_scope": "COMPACTION_AND_COMPRESSION",
+  "finished_utc": "2026-12-19T21:53:49.394331+00:00"
+}

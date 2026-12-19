@@ -1,0 +1,13 @@
+2026-12-18 11:19:24,211 JOB=05_reprocess_month RUN_ID=20261218_111924_6817ed PARAMETERS={'dataset': '/home/jovyan/data/history', 'apply': False, 'month': None, 'year': None}
+2026-12-18 11:19:31,431 SPARK_APP=local-1797592767970 VERSION=4.1.2 SHUFFLE=200 AQE=true WAREHOUSE=/home/jovyan/lake/warehouse
+2026-12-18 11:19:31,432 DATASET_DIR=/home/jovyan/data/history
+2026-12-18 11:19:31,433 START prepare source-file manifest
+2026-12-18 11:19:31,436 MANIFEST_BUILD_START path=/home/jovyan/work/indexes/source_file_manifest.json
+2026-12-18 11:20:29,078 MANIFEST_SOURCE source=legacy_clickstream files=30
+2026-12-18 11:20:46,472 MANIFEST_SOURCE source=platform_clickstream files=9199
+2026-12-18 11:20:48,869 MANIFEST_SOURCE source=legacy_orders files=9
+2026-12-18 11:20:50,285 MANIFEST_SOURCE source=platform_orders files=16
+2026-12-18 11:20:50,642 MANIFEST_BUILD_COMPLETE files=9254
+2026-12-18 11:20:50,646 END prepare source-file manifest seconds=79.2
+2026-12-18 11:20:50,647 MANIFEST_READY
+2026-12-18 11:20:51,109 STATUS=SUCCESS DURATION_SECONDS=86.9

@@ -1,0 +1,24 @@
+{
+  "run_id": "fed3dfd122bf4acfa12a733d5db434f6",
+  "dataset": "/home/jovyan/data/dev",
+  "started_at": "2026-12-18T14:30:06.828454+00:00",
+  "cpu_limit": 2,
+  "memory_limit_bytes": 2147483648,
+  "swap_limit_bytes": 0,
+  "command": [
+    "/opt/conda/bin/python",
+    "/home/jovyan/baseline/analyst_promo_report.py",
+    "--data",
+    "/home/jovyan/data/dev",
+    "--out",
+    "/home/jovyan/work/evidence/pandas_dev_fed3dfd122bf4acfa12a733d5db434f6.csv"
+  ],
+  "status": "SUCCESS",
+  "peak_memory_bytes": 1682694144,
+  "elapsed_seconds": 37.956,
+  "finished_at": "2026-12-18T14:30:44.797489+00:00",
+  "peak_memory_mib": 1604.74,
+  "exit_code": 0,
+  "oom_kills": 0,
+  "report_exists": true
+}

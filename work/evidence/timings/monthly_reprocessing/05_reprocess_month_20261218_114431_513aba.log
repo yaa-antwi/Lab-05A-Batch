@@ -1,0 +1,71 @@
+2026-12-18 11:44:31,716 JOB=05_reprocess_month RUN_ID=20261218_114431_513aba PARAMETERS={'dataset': '/home/jovyan/data/history', 'apply': True, 'month': 11, 'year': 2024}
+2026-12-18 11:44:39,807 SPARK_APP=local-1797594276026 VERSION=4.1.2 SHUFFLE=200 AQE=true WAREHOUSE=/home/jovyan/lake/warehouse
+2026-12-18 11:44:39,808 DATASET_DIR=/home/jovyan/data/history
+2026-12-18 11:44:39,809 TARGET_MONTH month=2024-11 start=2024-11-01 end_exclusive=2024-12-01
+2026-12-18 11:44:45,820 SELECTED_FILES source=legacy_clickstream files=4
+2026-12-18 11:44:45,821 SELECTED_FILES source=platform_clickstream files=0
+2026-12-18 11:44:45,822 SELECTED_FILES source=legacy_orders files=1
+2026-12-18 11:44:45,823 SELECTED_FILES source=platform_orders files=0
+2026-12-18 11:44:45,824 START read selected source files
+2026-12-18 11:44:49,352 END read selected source files seconds=3.5
+2026-12-18 11:44:49,353 START rebuild target-month clickstream
+2026-12-18 11:45:10,698 Target-month clickstream rows rows=3,439,383
+2026-12-18 11:45:10,704 RESEND_CHECK candidates=0 verification=not_required
+2026-12-18 11:45:10,740 END rebuild target-month clickstream seconds=21.4
+2026-12-18 11:45:10,742 START rebuild target-month orders and Finance
+2026-12-18 11:45:13,282 All raw order rows (with outcomes) rows=162,997
+2026-12-18 11:45:16,357 CROSS_SYSTEM_ORDER_LINE_OVERLAP lines=0
+2026-12-18 11:45:24,358 TARGET_MONTH_CURRENT_CORRECTED_LINES=162,997
+2026-12-18 11:45:24,381 FINANCE_AUDIT_MONTH_SCOPE month=2024-11 unassigned_partition=preserved
+2026-12-18 11:45:24,382 END rebuild target-month orders and Finance seconds=13.6
+2026-12-18 11:45:28,201 MONTH_RAW_VS_RECON source=legacy_clickstream raw=3,439,383 accounted=3,439,383
+2026-12-18 11:45:28,349 MONTH_RAW_VS_RECON source=platform_clickstream raw=0 accounted=0
+2026-12-18 11:45:28,590 MONTH_RAW_VS_RECON source=legacy_orders raw=162,997 accounted=162,997
+2026-12-18 11:45:28,764 MONTH_RAW_VS_RECON source=platform_orders raw=0 accounted=0
+2026-12-18 11:45:45,153 PREPARED table=lake.curated.fact_clickstream_event month=2024-11 rows=3,439,383
+2026-12-18 11:45:46,527 PREPARED table=lake.curated.fact_order_line_original month=2024-11 rows=162,997
+2026-12-18 11:45:49,091 PREPARED table=lake.curated.fact_order_line_corrected month=2024-11 rows=162,997
+2026-12-18 11:45:49,800 PREPARED table=lake.curated.finance_correction_audit month=2024-11 rows=0
+2026-12-18 11:45:53,896 PREPARED table=lake.curated.source_reconciliation_counts month=2024-11 rows=2
+2026-12-18 11:45:54,733 PREPARED table=lake.curated.source_exceptions month=2024-11 rows=0
+2026-12-18 11:45:55,666 START materialise and compare promotion performance
+2026-12-18 11:46:14,772 PROMOTION_METRIC_CHANGE_SUMMARY promotions=74 changed=0
+2026-12-18 11:46:14,774 END materialise and compare promotion performance seconds=19.1
+2026-12-18 11:46:14,932 PREPARED table=lake.curated.fact_promotion_performance rows=74
+2026-12-18 11:46:15,499 UNAFFECTED_FILES table=events files=28
+2026-12-18 11:46:15,680 UNAFFECTED_FILES table=order_history files=23
+2026-12-18 11:46:15,864 UNAFFECTED_FILES table=corrected_orders files=23
+2026-12-18 11:46:16,017 UNAFFECTED_FILES table=finance_audit files=2
+2026-12-18 11:46:16,166 UNAFFECTED_FILES table=reconciliation files=26
+2026-12-18 11:46:16,259 UNAFFECTED_FILES table=exceptions files=3
+2026-12-18 11:46:16,261 Each Iceberg table commit is independent. This is not a multi-table atomic transaction.
+2026-12-18 11:46:16,262 START write lake.curated.fact_clickstream_event
+2026-12-18 11:46:33,213 END write lake.curated.fact_clickstream_event seconds=17.0
+2026-12-18 11:46:33,374 READBACK table=lake.curated.fact_clickstream_event month=2024-11 expected=3439383 actual=3439383
+2026-12-18 11:46:33,376 START write lake.curated.fact_order_line_original
+2026-12-18 11:46:35,080 END write lake.curated.fact_order_line_original seconds=1.7
+2026-12-18 11:46:35,151 READBACK table=lake.curated.fact_order_line_original month=2024-11 expected=162997 actual=162997
+2026-12-18 11:46:35,152 START write lake.curated.fact_order_line_corrected
+2026-12-18 11:46:38,509 END write lake.curated.fact_order_line_corrected seconds=3.4
+2026-12-18 11:46:38,582 READBACK table=lake.curated.fact_order_line_corrected month=2024-11 expected=162997 actual=162997
+2026-12-18 11:46:38,583 START write lake.curated.finance_correction_audit
+2026-12-18 11:46:39,030 END write lake.curated.finance_correction_audit seconds=0.4
+2026-12-18 11:46:39,089 READBACK table=lake.curated.finance_correction_audit month=2024-11 expected=0 actual=0
+2026-12-18 11:46:39,090 START write lake.curated.source_reconciliation_counts
+2026-12-18 11:46:40,026 END write lake.curated.source_reconciliation_counts seconds=0.9
+2026-12-18 11:46:40,134 READBACK table=lake.curated.source_reconciliation_counts month=2024-11 expected=2 actual=2
+2026-12-18 11:46:40,136 START write lake.curated.source_exceptions
+2026-12-18 11:46:40,492 END write lake.curated.source_exceptions seconds=0.4
+2026-12-18 11:46:40,581 READBACK table=lake.curated.source_exceptions month=2024-11 expected=0 actual=0
+2026-12-18 11:46:40,582 GLOBAL_PROMOTIONS_UNCHANGED write_skipped=true
+2026-12-18 11:46:40,669 READBACK table=lake.curated.fact_promotion_performance expected=74 actual=74
+2026-12-18 11:46:40,848 UNAFFECTED_FILES table=events files=28
+2026-12-18 11:46:41,011 UNAFFECTED_FILES table=order_history files=23
+2026-12-18 11:46:41,191 UNAFFECTED_FILES table=corrected_orders files=23
+2026-12-18 11:46:41,357 UNAFFECTED_FILES table=finance_audit files=2
+2026-12-18 11:46:41,522 UNAFFECTED_FILES table=reconciliation files=26
+2026-12-18 11:46:41,648 UNAFFECTED_FILES table=exceptions files=3
+2026-12-18 11:46:43,632 ICEBERG_SNAPSHOT_CHANGES tables=['lake.curated.fact_clickstream_event', 'lake.curated.fact_order_line_original', 'lake.curated.fact_order_line_corrected', 'lake.curated.finance_correction_audit', 'lake.curated.source_reconciliation_counts', 'lake.curated.source_exceptions']
+2026-12-18 11:46:43,634 APPLY_COMPLETE month=2024-11 unaffected_partitions=unchanged
+2026-12-18 11:46:43,635 JOB_SECONDS=124.1
+2026-12-18 11:46:46,960 STATUS=SUCCESS DURATION_SECONDS=135.2

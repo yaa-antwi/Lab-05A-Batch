@@ -1,0 +1,85 @@
+2026-12-18 21:38:09,903 JOB=04_build_curated_tables RUN_ID=20261218_213809_590ff0 PARAMETERS={'dataset': '/home/jovyan/data/history'}
+2026-12-18 21:38:16,168 SPARK_APP=local-1797629891765 VERSION=4.1.2 SHUFFLE=200 AQE=true WAREHOUSE=/home/jovyan/lake/05a-trial/warehouse
+2026-12-18 21:38:16,169 DATASET_DIR=/home/jovyan/data/history
+2026-12-18 21:38:17,443 START read sources
+2026-12-18 21:39:20,462 END read sources seconds=63.0
+2026-12-18 21:39:20,465 START clickstream
+2026-12-18 21:46:46,232 RAW_EVENT_ROWS=107923388
+2026-12-18 21:46:46,234 EVENT_COUNT source=legacy outcome=accepted type=purchase rows=1672489
+2026-12-18 21:46:46,235 EVENT_COUNT source=legacy outcome=accepted type=cart_add rows=3610635
+2026-12-18 21:46:46,237 EVENT_COUNT source=legacy outcome=accepted type=wishlist rows=1382066
+2026-12-18 21:46:46,237 EVENT_COUNT source=legacy outcome=accepted type=search rows=2210237
+2026-12-18 21:46:46,238 EVENT_COUNT source=legacy outcome=accepted type=page_view rows=26462704
+2026-12-18 21:46:46,240 EVENT_COUNT source=legacy outcome=outside_history_window type=page_view rows=99
+2026-12-18 21:46:46,240 EVENT_COUNT source=legacy outcome=outside_history_window type=cart_add rows=14
+2026-12-18 21:46:46,241 EVENT_COUNT source=platform outcome=accepted type=page_view rows=54031480
+2026-12-18 21:46:46,242 EVENT_COUNT source=platform outcome=accepted type=cart_add rows=7371219
+2026-12-18 21:46:46,243 EVENT_COUNT source=platform outcome=duplicate_resend type=wishlist rows=16664
+2026-12-18 21:46:46,244 EVENT_COUNT source=platform outcome=accepted type=wishlist rows=2821249
+2026-12-18 21:46:46,245 EVENT_COUNT source=platform outcome=duplicate_resend type=page_view rows=321591
+2026-12-18 21:46:46,246 EVENT_COUNT source=platform outcome=accepted type=purchase rows=3416990
+2026-12-18 21:46:46,248 EVENT_COUNT source=platform outcome=accepted type=search rows=4514241
+2026-12-18 21:46:46,250 EVENT_COUNT source=platform outcome=duplicate_resend type=cart_add rows=44021
+2026-12-18 21:46:46,252 EVENT_COUNT source=platform outcome=duplicate_resend type=purchase rows=20411
+2026-12-18 21:46:46,253 EVENT_COUNT source=platform outcome=duplicate_resend type=search rows=26808
+2026-12-18 21:46:46,254 EVENT_COUNT source=platform outcome=outside_history_window type=page_view rows=368
+2026-12-18 21:46:46,255 EVENT_COUNT source=platform outcome=outside_history_window type=search rows=39
+2026-12-18 21:46:46,256 EVENT_COUNT source=platform outcome=outside_history_window type=wishlist rows=24
+2026-12-18 21:46:46,257 EVENT_COUNT source=platform outcome=outside_history_window type=cart_add rows=39
+2026-12-18 21:48:40,956 RESEND_CHECK {'joined_rows': 429495, 'distinct_resend_ids': 429495, 'without_original': 0, 'payload_differs': 0}
+2026-12-18 21:48:41,022 END clickstream seconds=560.6
+2026-12-18 21:48:41,023 START orders and Finance
+2026-12-18 21:49:08,164 All raw order rows (with outcomes) rows=5,310,290
+2026-12-18 21:49:29,202 CROSS_SYSTEM_ORDER_LINE_OVERLAP lines=0
+2026-12-18 21:50:04,962 Corrected current order lines rows=5,089,479
+2026-12-18 21:50:14,066 Finance audit rows rows=1,891
+2026-12-18 21:50:14,067 ORDER_VERSIONS history=5,310,290 current=5,089,479 superseded=220,811
+2026-12-18 21:50:15,037 FINANCE_OUTCOME applied 1884
+2026-12-18 21:50:15,038 FINANCE_OUTCOME unmatched 5
+2026-12-18 21:50:15,040 FINANCE_OUTCOME duplicate 2
+2026-12-18 21:50:15,041 END orders and Finance seconds=94.0
+2026-12-18 21:50:15,042 START reconciliation
+2026-12-18 21:50:54,807 Reconciliation count rows rows=55
+2026-12-18 21:50:58,215 RAW_VS_RECON source=legacy_clickstream raw=35,338,244 accounted=35,338,244
+2026-12-18 21:51:04,100 RAW_VS_RECON source=platform_clickstream raw=72,585,144 accounted=72,585,144
+2026-12-18 21:51:04,169 RAW_VS_RECON source=legacy_orders raw=1,594,772 accounted=1,594,772
+2026-12-18 21:51:04,243 RAW_VS_RECON source=platform_orders raw=3,715,518 accounted=3,715,518
+2026-12-18 21:51:04,310 RAW_VS_RECON source=finance_corrections raw=1,891 accounted=1,891
+2026-12-18 21:51:23,466 Source exception rows rows=430,078
+2026-12-18 21:51:23,468 END reconciliation seconds=68.4
+2026-12-18 21:51:23,472 START promotion performance
+2026-12-18 21:52:00,112 Event minute buckets rows=4,071,418
+2026-12-18 21:52:23,323 Promotion performance rows rows=74
+2026-12-18 21:52:23,325 END promotion performance seconds=59.9
+2026-12-18 21:52:26,897 CURATED_EXPECTED_ROWS clickstream=107,493,310 order_history=5,310,290 corrected_orders=5,089,479 finance_audit=1,891 products=1,200 promotions=74 reconciliation_counts=55 exceptions=430,078 promotion_performance=74
+2026-12-18 21:52:27,471 START write iceberg tables
+2026-12-18 21:52:27,621 START write fact_clickstream_event
+2026-12-18 21:57:40,637 END write fact_clickstream_event seconds=313.0
+2026-12-18 21:57:40,809 READBACK table=lake.curated.fact_clickstream_event expected=107,493,310 actual=107,493,310
+2026-12-18 21:57:40,811 START write fact_order_line_original
+2026-12-18 21:58:00,423 END write fact_order_line_original seconds=19.6
+2026-12-18 21:58:00,498 READBACK table=lake.curated.fact_order_line_original expected=5,310,290 actual=5,310,290
+2026-12-18 21:58:00,500 START write fact_order_line_corrected
+2026-12-18 21:58:17,741 END write fact_order_line_corrected seconds=17.2
+2026-12-18 21:58:17,816 READBACK table=lake.curated.fact_order_line_corrected expected=5,089,479 actual=5,089,479
+2026-12-18 21:58:17,817 START write finance_correction_audit
+2026-12-18 21:58:18,923 END write finance_correction_audit seconds=1.1
+2026-12-18 21:58:19,031 READBACK table=lake.curated.finance_correction_audit expected=1,891 actual=1,891
+2026-12-18 21:58:19,046 START write dim_product
+2026-12-18 21:58:19,549 END write dim_product seconds=0.5
+2026-12-18 21:58:19,639 READBACK table=lake.curated.dim_product expected=1,200 actual=1,200
+2026-12-18 21:58:19,640 START write dim_promotion
+2026-12-18 21:58:20,010 END write dim_promotion seconds=0.4
+2026-12-18 21:58:20,060 READBACK table=lake.curated.dim_promotion expected=74 actual=74
+2026-12-18 21:58:20,061 START write source_reconciliation_counts
+2026-12-18 21:58:21,988 END write source_reconciliation_counts seconds=1.9
+2026-12-18 21:58:22,043 READBACK table=lake.curated.source_reconciliation_counts expected=55 actual=55
+2026-12-18 21:58:22,045 START write source_exceptions
+2026-12-18 21:58:24,346 END write source_exceptions seconds=2.3
+2026-12-18 21:58:24,415 READBACK table=lake.curated.source_exceptions expected=430,078 actual=430,078
+2026-12-18 21:58:24,416 START write fact_promotion_performance
+2026-12-18 21:58:25,804 END write fact_promotion_performance seconds=1.4
+2026-12-18 21:58:25,874 READBACK table=lake.curated.fact_promotion_performance expected=74 actual=74
+2026-12-18 21:58:25,875 END write iceberg tables seconds=358.4
+2026-12-18 21:58:26,549 JOB_SECONDS=1210.7
+2026-12-18 21:58:26,973 STATUS=SUCCESS DURATION_SECONDS=1217.1
