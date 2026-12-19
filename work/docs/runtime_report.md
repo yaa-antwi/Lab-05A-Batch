@@ -4,7 +4,7 @@
 
 Rebuild Kloud Kart’s two-year curated history in **under 20 minutes** and replace one business month in **under 3 minutes** without changing other months. Determine whether the analyst’s promotion report can run locally at today’s volume and at approximately three times that volume.
 
-**The optimised rebuild finished in 18m 13.470s.** All three monthly replacements finished within the limit. August 2026 took 179.0 seconds, leaving one second to spare. The local Spark report completed at both volumes. I would keep the current local setup and measure the full pipeline at triple volume before committing to a cluster.
+**The rebuild finished in 18m 13.470s.** All three monthly replacements finished within the limit. August 2026 took 179.0 seconds, leaving one second to spare. The local Spark report completed at both volumes. I would keep the current local setup and measure the full pipeline at triple volume before committing to a cluster.
 
 ## Method
 
