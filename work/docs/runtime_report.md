@@ -201,11 +201,11 @@ Pandas finished first on the largest dataset both engines completed. At 1× and 
 
 The 3× report completed its jobs and stages. The raw report moved under 8 MiB in each shuffle direction and recorded no spill. That explains why I examined input work and task duration before increasing shuffle parallelism. The curated rebuild performs additional joins and writes and has a different shuffle profile.
 
-![Completed jobs for the triple-volume analyst report](spark-ui/spark_3x_completed_jobs.webp)
+![Completed jobs for the triple-volume analyst report](../evidence/spark-ui/spark_3x_completed_jobs.png)
 
-![Thirteen completed stages for the triple-volume report](spark-ui/spark_3x_completed_stages.webp)
+![Thirteen completed stages for the triple-volume report](../evidence/spark-ui/spark_3x_completed_stages.png)
 
-[Open the full Spark SQL adaptive execution plan for the 3× run](spark-ui/spark_3x_adaptive_execution_dag.svg)
+[Open the full Spark SQL adaptive execution plan for the 3× run](../evidence/spark-ui/spark_3x_adaptive_execution_dag.svg)
 
 | Stage | Tasks | Median task | Slowest task | Slowest / median | Median / maximum input records |
 |---|---:|---:|---:|---:|---:|
@@ -216,9 +216,9 @@ The 3× report completed its jobs and stages. The raw report moved under 8 MiB i
 
 At 1× the largest event task read 123.45 times the median record count. At 3× the ratio was 48.03. The order stages were more balanced. These distributions show uneven input work. They do not identify a particular product or category as the cause.
 
-![Current-volume clickstream task duration and input distribution](spark-ui/spark_1x_clickstream_task_metrics.webp)
+![Current-volume clickstream task duration and input distribution](../evidence/spark-ui/spark_1x_clickstream_task_metrics.png)
 
-![Triple-volume clickstream task duration and input distribution](spark-ui/spark_3x_clickstream_task_metrics.webp)
+![Triple-volume clickstream task duration and input distribution](../evidence/spark-ui/spark_3x_clickstream_task_metrics.png)
 
 ## Before / after
 
