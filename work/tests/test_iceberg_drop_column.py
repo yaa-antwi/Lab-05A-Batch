@@ -1,112 +1,58 @@
-
-"""Test Iceberg DROP COLUMN on a disposable table."""
-
-from pyspark.sql import SparkSession, types as T
-
-import sys
+"""Iceberg column removal in a disposable catalog."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
+from uuid import uuid4
 
-WORK_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(WORK_ROOT))
-
-from common.spark_session import (
-    build_spark_session,
-    stop_spark_session,
-)
+from pyspark.sql import SparkSession
 
 
-TABLE = "lake.curated.schema_evolution_drop_column_test_20261216"
-
-
-def main():
-    spark = None
-    table_created = False
-
+def run(root):
+    catalog = "probe_" + uuid4().hex
+    prefix = "spark.sql.catalog." + catalog
+    warehouse = root / "warehouse"
+    namespace = catalog + ".sample"
+    table = namespace + ".events"
+    spark = (
+        SparkSession.builder.appName("Iceberg column removal in a disposable catalog")
+        .config(prefix, "org.apache.iceberg.spark.SparkCatalog")
+        .config(prefix + ".type", "hadoop")
+        .config(prefix + ".warehouse", str(warehouse))
+        .getOrCreate()
+    )
     try:
-        spark = build_spark_session(
-            "DE05 Iceberg Drop Column Test"
-        )
-
-        print(f"Spark version: {spark.version}")
-        print(f"Test table: {TABLE}")
-
-        if spark.catalog.tableExists(TABLE):
-            raise RuntimeError(
-                f"Test table already exists: {TABLE}. "
-                "Inspect it before running again."
-            )
-
-        schema = T.StructType([
-            T.StructField("event_id", T.StringType(), False),
-            T.StructField("obsolete_field", T.StringType(), True),
-            T.StructField("event_type", T.StringType(), False),
-        ])
-
+        if spark.conf.get(prefix + ".warehouse") != str(warehouse):
+            raise RuntimeError("Unexpected test warehouse")
+        spark.sql(f"CREATE NAMESPACE {namespace}")
+        expected = [("event_001", "page_view"), ("event_002", "cart_add"),
+                    ("event_003", "purchase")]
         sample = spark.createDataFrame(
-            [
-                ("event_001", None, "page_view"),
-                ("event_002", None, "cart_add"),
-                ("event_003", None, "purchase"),
-            ],
-            schema=schema,
+            [(key, None, kind) for key, kind in expected],
+            "event_id string, obsolete_field string, event_type string",
         )
-
-        sample.writeTo(TABLE).create()
-        table_created = True
-
-        print("\nBEFORE DROP")
-        print("Columns:", spark.table(TABLE).columns)
-        print("Rows:", spark.table(TABLE).count())
-
-        spark.sql(
-            f"ALTER TABLE {TABLE} "
-            "DROP COLUMN obsolete_field"
-        )
-
-        print("\nAFTER DROP")
-        result = spark.table(TABLE)
-
-        print("Columns:", result.columns)
-        print("Rows:", result.count())
-
-        expected_columns = {"event_id", "event_type"}
-
-        if set(result.columns) != expected_columns:
-            raise AssertionError(
-                f"Unexpected columns: {result.columns}"
-            )
-
-        actual_rows = {
-            (row["event_id"], row["event_type"])
-            for row in result.collect()
-        }
-
-        expected_rows = {
-            ("event_001", "page_view"),
-            ("event_002", "cart_add"),
-            ("event_003", "purchase"),
-        }
-
-        if actual_rows != expected_rows:
-            raise AssertionError(
-                f"Data changed after DROP COLUMN: {actual_rows}"
-            )
-
-        print("\nTEST RESULT: PASS")
-        print("Column removed successfully.")
-        print("Retained data is unchanged.")
-
-    except Exception:
-        print("\nTEST RESULT: FAILED")
-        raise
-
+        sample.writeTo(table).using("iceberg").create()
+        details = spark.sql(f"DESCRIBE TABLE EXTENDED {table}").collect()
+        locations = [r.data_type for r in details if r.col_name.strip() == "Location"]
+        if len(locations) != 1:
+            raise RuntimeError("Cannot confirm the test table location")
+        uri = urlsplit(locations[0])
+        location = Path(unquote(uri.path)).resolve()
+        if uri.scheme not in ("", "file") or uri.netloc or warehouse not in location.parents:
+            raise RuntimeError("Table location is outside the test warehouse")
+        if "obsolete_field" not in spark.table(table).columns:
+            raise AssertionError("Test column was missing before the change")
+        spark.sql(f"ALTER TABLE {table} DROP COLUMN obsolete_field")
+        if spark.table(table).columns != ["event_id", "event_type"]:
+            raise AssertionError("Unexpected columns after schema evolution")
+        expected_rows = expected
+        actual = spark.table(table).orderBy("event_id").collect()
+        if [tuple(row) for row in actual] != expected_rows:
+            raise AssertionError(f"Unexpected read-back rows {actual}")
     finally:
-        if spark is not None and table_created:
-            spark.sql(f"DROP TABLE IF EXISTS {TABLE}")
-            print(f"\nDisposable table removed: {TABLE}")
-
-        stop_spark_session(spark)
+        spark.stop()
 
 
 if __name__ == "__main__":
-    main()
+    with TemporaryDirectory(prefix="05a-probe-", dir="/home/jovyan/lake") as folder:
+        run(Path(folder).resolve())
+    print("PASS Iceberg column removal in a disposable catalog")

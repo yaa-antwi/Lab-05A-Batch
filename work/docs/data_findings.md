@@ -10,10 +10,6 @@ I reconciled 113,236,843 rows across 9,257 files for 1 October 2024 through 30 S
 
 ## Reconciliation
 
-### Source inventory
-
-Rows are counted as delivered, before removing repeated deliveries or selecting the latest order-line version. The delta is the number of source rows left unaccounted for.
-
 | Stage | Rows | Delta | Reason |
 |---|---:|---:|---|
 | Legacy shopper events | 35,338,244 | 0 | 35,338,131 accepted and 113 outside the reporting period |
@@ -26,9 +22,9 @@ Rows are counted as delivered, before removing repeated deliveries or selecting 
 | Promotion calendar | 74 | 0 | One calendar entry per unique promotion code |
 | **All source rows** | **113,236,843** | **0** | **Includes both reference datasets** |
 
-The 9,257 files comprise 30 legacy and 9,199 platform event files, 9 legacy and 16 platform order files, one product catalogue, one promotion calendar and one Finance export.
+In the source table above, delta counts unaccounted rows. The 9,257 files comprise 30 legacy and 9,199 platform event files, 9 legacy and 16 platform order files, one product catalogue, one promotion calendar and one Finance export.
 
-### From delivered rows to reported numbers
+**From delivered rows to reported numbers**
 
 Each section below starts with a separate population. The delta shows the change from the preceding row within that population. Rows excluded from a calculation remain available for review.
 
@@ -45,7 +41,7 @@ Each section below starts with a separate population. The delta shows the change
 | Distinct instructions | 1,889 | −2 | Count identical copies once |
 | Instructions applied | 1,884 | −5 | Five distinct instructions had no matching current platform line |
 
-### Curated tables
+**Curated tables**
 
 I read back all nine tables. Delta here measures the difference between expected and stored rows. Every count matched the expected population. Several tables describe the same records at different stages, so adding their counts would count some rows more than once.
 
@@ -65,15 +61,14 @@ I read back all nine tables. Delta here measures the difference between expected
 
 I ranked findings by their potential to change Nana’s decision about repeating an offer. A measured revenue error ranks ahead of a larger record count whose effect on a specific offer remains uncertain.
 
-### F-01 — Missing discounts overstated FS2603A sales
+### F-01: Missing discounts overstated FS2603A sales — Severity: High
 
-- **Severity** — High
-- **What it is** — The latest order exports showed zero discount on 1,884 lines for which Finance supplied a replacement discount.
-- **How I detected it** — I read the protected historical versions of the original orders, corrected orders, Finance audit and promotion report. I selected the most recent export of each order line, matched the two populations by source, order ID and line number, then compared the discount and reason against every applied instruction. I held quantity, gross line value, status, category and order time constant when comparing net sales.
-- **Scale** — All 1,884 applied instructions matched distinct platform lines. All had a reason. Of those lines, 1,693 were delivered, 75 returned and 116 cancelled.
-- **Effect on the client's number** — The 1,768 non-cancelled lines reduced FS2603A sales by GHS 337,039.56. The remaining GHS 10,542.95 of additional discounts belonged to cancelled lines already excluded from sales. Deducting the full correction from the promotion would understate its sales by that amount.
-- **What I did about it** — I replaced each affected discount once and recalculated net sales as quantity multiplied by unit price, less the line discount. I checked that every uncorrected line retained its discount. The recalculated after-correction sales matched all 74 published promotion totals.
-- **Residual risk** — The comparison shows the effect of the supplied discounts on recorded sales. It cannot establish how many shoppers would have bought at full price.
+- **What it is:** The latest order exports showed zero discount on 1,884 lines for which Finance supplied a replacement discount.
+- **How I detected it:** I read the protected historical versions of the original orders, corrected orders, Finance audit and promotion report. I selected the most recent export of each order line, matched the two populations by source, order ID and line number, then compared the discount and reason against every applied instruction. I held quantity, gross line value, status, category and order time constant when comparing net sales.
+- **Scale:** All 1,884 applied instructions matched distinct platform lines. All had a reason. Of those lines, 1,693 were delivered, 75 returned and 116 cancelled.
+- **Effect on the client's number:** The 1,768 non-cancelled lines reduced FS2603A sales by GHS 337,039.56. The remaining GHS 10,542.95 of additional discounts belonged to cancelled lines already excluded from sales. Deducting the full correction from the promotion would understate its sales by that amount.
+- **What I did about it:** I replaced each affected discount once and recalculated net sales as quantity multiplied by unit price, less the line discount. I checked that every uncorrected line retained its discount. The recalculated after-correction sales matched all 74 published promotion totals.
+- **Residual risk:** The comparison shows the effect of the supplied discounts on recorded sales. It cannot establish how many shoppers would have bought at full price.
 
 | Population or measure | Before (GHS) | After (GHS) | Change (GHS) |
 |---|---:|---:|---:|
@@ -85,65 +80,59 @@ I ranked findings by their potential to change Nana’s decision about repeating
 
 The percentage reduction uses the original FS2603A sales figure as its denominator. The rows overlap. The FS2603A change is already included in the change across the full history.
 
-### F-02 — App orders could fall into the wrong promotion window
+### F-02: App orders could fall into the wrong promotion window — Severity: High
 
-- **Severity** — High
-- **What it is** — The payment gateway recorded affected app orders one hour late from March 2025 through April 2026. An order placed near the end of a sale could appear outside it. An earlier order could also appear to fall inside the sale.
-- **How I detected it** — I compared recorded order times with linked purchase events and examined the gaps by channel and date. I then tested each candidate order against the promotion calendar at its recorded time and one hour earlier. I checked the export cycle to resolve cases near midnight and the first and last affected months.
-- **Scale** — Of 724,622 candidate orders, 724,621 followed a gap of 3,605 to 3,659 seconds. One had a 41-second gap. Shifting the candidate times changed the calendar date for 19,728 orders and the month for 633. It changed which promotion windows were active for 29,501 orders covering 53,144 lines, including 991 Finance-corrected lines.
-- **Effect on the client's number** — Allocating an order to the wrong hour can move orders and revenue between a sale and an ordinary comparison period. The 29,501 orders measure sensitivity to timing. Category and cancellation rules still determine whether a particular line contributes to a promotion.
-- **What I did about it** — I preserved the recorded timestamp. For app orders in the affected export cycles, I subtracted one hour when deriving the business date, month and promotion time. I included the January re-export and used the same rule for full builds and monthly replacements. A sale includes its start time and excludes its end time.
-- **Residual risk** — A single matched event cannot establish the correct time for every order. The 41-second case did not follow the dominant pattern. The rule uses the known gateway period and export schedule, so a change in that schedule needs review.
+- **What it is:** The payment gateway recorded affected app orders one hour late from March 2025 through April 2026. An order placed near the end of a sale could appear outside it. An earlier order could also appear to fall inside the sale.
+- **How I detected it:** I compared recorded order times with linked purchase events and examined the gaps by channel and date. I then tested each candidate order against the promotion calendar at its recorded time and one hour earlier. I checked the export cycle to resolve cases near midnight and the first and last affected months.
+- **Scale:** Of 724,622 candidate orders, 724,621 followed a gap of 3,605 to 3,659 seconds. One had a 41-second gap. Shifting the candidate times changed the calendar date for 19,728 orders and the month for 633. It changed which promotion windows were active for 29,501 orders covering 53,144 lines, including 991 Finance-corrected lines.
+- **Effect on the client's number:** Allocating an order to the wrong hour can move orders and revenue between a sale and an ordinary comparison period. The 29,501 orders measure sensitivity to timing. Category and cancellation rules still determine whether a particular line contributes to a promotion.
+- **What I did about it:** I preserved the recorded timestamp. For app orders in the affected export cycles, I subtracted one hour when deriving the business date, month and promotion time. I included the January re-export and used the same rule for full builds and monthly replacements. A sale includes its start time and excludes its end time.
+- **Residual risk:** A single matched event cannot establish the correct time for every order. The 41-second case did not follow the dominant pattern. The rule uses the known gateway period and export schedule, so a change in that schedule needs review.
 
-### F-03 — Re-exported order lines could be counted twice
+### F-03: Re-exported order lines could be counted twice — Severity: High
 
-- **Severity** — High
-- **What it is** — November 2025 platform orders appeared again in the 5 January 2026 export. Multiple versions can describe one sale.
-- **How I detected it** — I grouped orders by source, order ID and line number, compared export times and checked for ties at the latest timestamp. I also checked whether the same order and line number appeared in both storefronts.
-- **Scale** — The platform contained 220,811 repeated key groups with one extra version each. The legacy source had no repeated keys. No current order-line keys overlapped across storefronts.
-- **Effect on the client's number** — Summing both versions can count a line’s revenue twice even when the distinct order count looks correct. Keeping an older status can also include a line later cancelled.
-- **What I did about it** — I retained all 5,310,290 export versions and selected 5,089,479 current lines before applying Finance instructions. The build stops if two versions tie for the latest export time.
-- **Residual risk** — The latest export reflects the last status supplied. Later returns or cancellations outside the delivered history remain unknown.
+- **What it is:** November 2025 platform orders appeared again in the 5 January 2026 export. Multiple versions can describe one sale.
+- **How I detected it:** I grouped orders by source, order ID and line number, compared export times and checked for ties at the latest timestamp. I also checked whether the same order and line number appeared in both storefronts.
+- **Scale:** The platform contained 220,811 repeated key groups with one extra version each. The legacy source had no repeated keys. No current order-line keys overlapped across storefronts.
+- **Effect on the client's number:** Summing both versions can count a line’s revenue twice even when the distinct order count looks correct. Keeping an older status can also include a line later cancelled.
+- **What I did about it:** I retained all 5,310,290 export versions and selected 5,089,479 current lines before applying Finance instructions. The build stops if two versions tie for the latest export time.
+- **Residual risk:** The latest export reflects the last status supplied. Later returns or cancellations outside the delivered history remain unknown.
 
-### F-04 — Storefront changes made engagement measures inconsistent
+### F-04: Storefront changes made engagement measures inconsistent — Severity: High
 
-- **Severity** — High
-- **What it is** — The legacy storefront used `page_view` and `cart_add`. The new storefront used `view` and `add_to_cart`. Event prices also changed from cedis to pesewas.
-- **How I detected it** — I compared field names, types, price units and event labels across both formats, then counted accepted events separately for each source and action.
-- **Scale** — After removing repeated deliveries and out-of-period events, the new platform contributed 54,031,480 accepted page views and 7,371,219 cart additions. The legacy source contributed 26,462,704 views and 3,610,635 cart additions.
-- **Effect on the client's number** — Filtering only for the legacy labels would miss the platform activity above. Purchases could still be counted while views disappeared, making the purchase-to-view ratio misleading or undefined. Treating pesewas as cedis would multiply displayed event prices by 100.
-- **What I did about it** — I mapped both versions to common action names and divided platform event prices by 100. I calculated sales from order-line amounts and discounts. Event prices serve a separate purpose.
-- **Residual risk** — Matching action names cannot establish that the two storefronts captured every shopper interaction in the same way.
+- **What it is:** The legacy storefront used `page_view` and `cart_add`. The new storefront used `view` and `add_to_cart`. Event prices also changed from cedis to pesewas.
+- **How I detected it:** I compared field names, types, price units and event labels across both formats, then counted accepted events separately for each source and action.
+- **Scale:** After removing repeated deliveries and out-of-period events, the new platform contributed 54,031,480 accepted page views and 7,371,219 cart additions. The legacy source contributed 26,462,704 views and 3,610,635 cart additions.
+- **Effect on the client's number:** Filtering only for the legacy labels would miss the platform activity above. Purchases could still be counted while views disappeared, making the purchase-to-view ratio misleading or undefined. Treating pesewas as cedis would multiply displayed event prices by 100.
+- **What I did about it:** I mapped both versions to common action names and divided platform event prices by 100. I calculated sales from order-line amounts and discounts. Event prices serve a separate purpose.
+- **Residual risk:** Matching action names cannot establish that the two storefronts captured every shopper interaction in the same way.
 
-### F-05 — Repeated deliveries inflated shopper activity
+### F-05: Repeated deliveries inflated shopper activity — Severity: High
 
-- **Severity** — High
-- **What it is** — The platform sent copies of events that had already arrived.
-- **How I detected it** — I grouped the platform events by event ID and compared each resend with its original across 11 fields, treating two missing values as equal. Every resend had a matching original and none had different business values.
-- **Scale** — The 429,495 repeated deliveries comprised 321,591 views, 44,021 cart additions, 20,411 purchases, 26,808 searches and 16,664 wishlist events.
-- **Effect on the client's number** — Counting the copies would add 321,591 views and 20,411 purchase events across the history. A resend concentrated in a promotion window could inflate measured lift. A resend on an ordinary day could reduce it.
-- **What I did about it** — I kept the original events and recorded the repeated deliveries separately. The build stops if a resend lacks an original, has conflicting values or fails the one-to-one check.
-- **Residual risk** — Repeated activity with a newly assigned event ID would need another way to distinguish a delivery error from a genuine repeat action.
+- **What it is:** The platform sent copies of events that had already arrived.
+- **How I detected it:** I grouped the platform events by event ID and compared each resend with its original across 11 fields, treating two missing values as equal. Every resend had a matching original and none had different business values.
+- **Scale:** The 429,495 repeated deliveries comprised 321,591 views, 44,021 cart additions, 20,411 purchases, 26,808 searches and 16,664 wishlist events.
+- **Effect on the client's number:** Counting the copies would add 321,591 views and 20,411 purchase events across the history. A resend concentrated in a promotion window could inflate measured lift. A resend on an ordinary day could reduce it.
+- **What I did about it:** I kept the original events and recorded the repeated deliveries separately. The build stops if a resend lacks an original, has conflicting values or fails the one-to-one check.
+- **Residual risk:** Repeated activity with a newly assigned event ID would need another way to distinguish a delivery error from a genuine repeat action.
 
-### F-06 — Two Finance instructions were repeated and five could not be matched
+### F-06: Two Finance instructions were repeated and five could not be matched — Severity: Medium
 
-- **Severity** — Medium
-- **What it is** — Finance supplied two extra copies of instructions and five instructions with no corresponding current platform order line.
-- **How I detected it** — I compared order ID, line number, corrected discount, reason and date raised. I separated identical copies from conflicting instructions, then matched distinct requests to current platform lines.
-- **Scale** — The two copies represented GHS 115.00 each. Together they explain the GHS 230.00 difference between GHS 347,812.51 on matched instructions including repeats and GHS 347,582.51 applied once. The five unmatched requests specified GHS 1,136.00 in replacement discounts.
-- **Effect on the client's number** — A direct join to repeated instructions could multiply order lines and revenue. Applying unmatched amounts to unrelated sales would misstate discounts. The GHS 1,136.00 cannot be treated as a known revenue reduction because the original amounts and order statuses are unknown.
-- **What I did about it** — I applied one copy of each matched instruction, retained all seven exceptions in the Finance audit and left unmatched amounts out of sales. Conflicting instructions for one line stop the build.
-- **Residual risk** — Finance needs to confirm the five keys and the intended orders before those instructions can change any reported figure.
+- **What it is:** Finance supplied two extra copies of instructions and five instructions with no corresponding current platform order line.
+- **How I detected it:** I compared order ID, line number, corrected discount, reason and date raised. I separated identical copies from conflicting instructions, then matched distinct requests to current platform lines.
+- **Scale:** The two copies represented GHS 115.00 each. Together they explain the GHS 230.00 difference between GHS 347,812.51 on matched instructions including repeats and GHS 347,582.51 applied once. The five unmatched requests specified GHS 1,136.00 in replacement discounts.
+- **Effect on the client's number:** A direct join to repeated instructions could multiply order lines and revenue. Applying unmatched amounts to unrelated sales would misstate discounts. The GHS 1,136.00 cannot be treated as a known revenue reduction because the original amounts and order statuses are unknown.
+- **What I did about it:** I applied one copy of each matched instruction, retained all seven exceptions in the Finance audit and left unmatched amounts out of sales. Conflicting instructions for one line stop the build.
+- **Residual risk:** Finance needs to confirm the five keys and the intended orders before those instructions can change any reported figure.
 
-### F-07 — Events fell outside the two-year reporting period
+### F-07: Events fell outside the two-year reporting period — Severity: Low
 
-- **Severity** — Low
-- **What it is** — Some events arrived in the history exports even though their event times fell outside the agreed dates.
-- **How I detected it** — I compared the actual event times with the start and end of the history independently of the delivery folder.
-- **Scale** — 113 legacy and 470 platform events fell outside the period, for a total of 583.
-- **Effect on the client's number** — Including these rows would add activity from outside the agreed history and could distort comparisons near its boundaries.
-- **What I did about it** — I retained the 583 rows in the exceptions population and excluded them from promotion and ordinary-window calculations.
-- **Residual risk** — The dates establish eligibility for this report. They do not establish why the records arrived in these exports.
+- **What it is:** Some events arrived in the history exports even though their event times fell outside the agreed dates.
+- **How I detected it:** I compared the actual event times with the start and end of the history independently of the delivery folder.
+- **Scale:** 113 legacy and 470 platform events fell outside the period, for a total of 583.
+- **Effect on the client's number:** Including these rows would add activity from outside the agreed history and could distort comparisons near its boundaries.
+- **What I did about it:** I retained the 583 rows in the exceptions population and excluded them from promotion and ordinary-window calculations.
+- **Residual risk:** The dates establish eligibility for this report. They do not establish why the records arrived in these exports.
 
 ## Looked wrong, is not wrong
 

@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Prepare the reconciled historical baseline for Module 5B.
 
@@ -8,6 +7,8 @@ Does not start Spark, modify Iceberg tables,
 or duplicate historical data.
 """
 
+import argparse
+import re
 import json
 
 from datetime import datetime, timezone
@@ -17,10 +18,6 @@ from pathlib import Path
 WORK_ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE_DIR = WORK_ROOT / "evidence"
 
-SOURCE = (
-    EVIDENCE_DIR
-    / "2026-12-18_115624_553843_handover_reconciliation.json"
-)
 
 OUTPUT = EVIDENCE_DIR / "module_5b_baseline.json"
 
@@ -70,9 +67,9 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def load_reconciliation():
+def load_reconciliation(source):
     report = json.loads(
-        SOURCE.read_text(encoding="utf-8")
+        source.read_text(encoding="utf-8")
     )
 
     require(
@@ -367,8 +364,24 @@ def reconcile_products(report):
     return products
 
 
+def select_input():
+    """Require a specific report so an unrelated run cannot be selected by date."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reconciliation", required=True, metavar="FILENAME",
+                        help="Exact handover_reconciliation filename in work/evidence")
+    name = parser.parse_args().reconciliation
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{6}_\d{6}_handover_reconciliation\.json", name):
+        parser.error("Expected a timestamped handover_reconciliation filename without directories.")
+    folder = WORK_ROOT / "evidence"
+    path = folder / name
+    if not path.is_file() or path.is_symlink():
+        parser.error(f"Expected a regular report file at {path}")
+    return path
+
+
 def main():
-    report = load_reconciliation()
+    source = select_input()
+    report = load_reconciliation(source)
 
     sources = reconcile_sources(report)
     clickstream = build_category_metrics(report)
@@ -430,7 +443,7 @@ def main():
             "historical_verification": (
                 report["historical_evidence"]
             ),
-            "handover_reconciliation": str(SOURCE),
+            "handover_reconciliation": str(source),
         },
     }
 

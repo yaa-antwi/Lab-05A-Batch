@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Reconcile Module 5A history for Module 5B handover.
 
@@ -8,6 +7,8 @@ Outputs:
     evidence/<timestamp>_handover_reconciliation.json
 """
 
+import argparse
+import re
 import json
 import sys
 
@@ -42,12 +43,6 @@ TABLES = (
     "fact_promotion_performance",
 )
 
-EVIDENCE = (
-    WORK_ROOT
-    / "evidence"
-    / "2026-12-18_114858_historical_table_verification.json"
-)
-
 
 def capture_snapshots(spark):
     snapshots = {}
@@ -66,9 +61,9 @@ def capture_snapshots(spark):
     return snapshots
 
 
-def load_evidence():
+def load_evidence(source):
     report = json.loads(
-        EVIDENCE.read_text(encoding="utf-8")
+        source.read_text(encoding="utf-8")
     )
 
     if report.get("status") != "PASS":
@@ -359,7 +354,23 @@ def reconcile_products(spark, snapshots):
     return rows
 
 
+def select_input():
+    """Require a specific report so an unrelated run cannot be selected by date."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verification", required=True, metavar="FILENAME",
+                        help="Exact historical_table_verification filename in work/evidence")
+    name = parser.parse_args().verification
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{6}(?:_\d{6})?_historical_table_verification\.json", name):
+        parser.error("Expected a timestamped historical_table_verification filename without directories.")
+    folder = WORK_ROOT / "evidence"
+    path = folder / name
+    if not path.is_file() or path.is_symlink():
+        parser.error(f"Expected a regular report file at {path}")
+    return path
+
+
 def main():
+    source = select_input()
     spark = None
 
     timestamp = datetime.now(timezone.utc)
@@ -369,11 +380,11 @@ def main():
         "warehouse": WAREHOUSE,
         "status": "INCOMPLETE",
         "handover_status": "PENDING_REVIEW",
-        "historical_evidence": str(EVIDENCE),
+        "historical_evidence": str(source),
     }
 
     try:
-        previous, expected_snapshots = load_evidence()
+        previous, expected_snapshots = load_evidence(source)
 
         spark = build_spark_session(
             "05A-Reconcile-Handover"

@@ -1,7 +1,7 @@
 """Checks for common/export_contract.py.
 
 Run from the project root:
-    python work/tests/test_export_contract.py
+    python work/tests/test_extract_contract.py
 """
 
 import sys

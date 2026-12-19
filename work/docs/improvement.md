@@ -8,6 +8,10 @@ That leaves Nana with a practical question. If she can review only a few offers 
 
 ## What I built
 
+[Open the promotion scorecard](promotion_scorecard.html)
+
+Download the HTML file and open it in a browser. Select **Category leaders only**. Review the five leaders by cedi gain, then switch to percentage increase. Together the two lists identify seven distinct offers. Select a promotion to see its underlying figures.
+
 I built an interactive scorecard that Nana can open offline. It ranks each offer against others in its category in two ways.
 
 - **Increase in cedis** shows how far sales after discounts exceeded the average for comparable ordinary periods.

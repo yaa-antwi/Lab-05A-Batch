@@ -20,19 +20,16 @@ __pycache__/
 /work/tests/logs/
 /work/outputs/
 
-# Small synthetic fixtures and assessment evidence
+# Keep synthetic fixtures and Spark UI images in Git
 !/data/sample/**
-!/work/evidence/**/*.json
-!/work/evidence/**/*.log
-
-# Keep recovered evidence locally, but commit only images
-work/evidence/**
-!work/evidence/**/*.png
-!work/evidence/**/*.jpg
-!work/evidence/**/*.jpeg
-!work/evidence/**/*.gif
-!work/evidence/**/*.bmp
-!work/evidence/**/*.webp
-!work/evidence/**/*.tif
-!work/evidence/**/*.tiff
-!work/evidence/**/*.svg
+/work/evidence/**
+!/work/evidence/spark-ui/
+!/work/evidence/spark-ui/*.png
+!/work/evidence/spark-ui/*.svg
+!/work/evidence/spark-ui/*.jpg
+!/work/evidence/spark-ui/*.jpeg
+!/work/evidence/spark-ui/*.gif
+!/work/evidence/spark-ui/*.bmp
+!/work/evidence/spark-ui/*.webp
+!/work/evidence/spark-ui/*.tif
+!/work/evidence/spark-ui/*.tiff

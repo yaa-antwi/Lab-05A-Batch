@@ -11,6 +11,8 @@ A PySpark batch pipeline that processes two years of Kloud Kart's shopper activi
 
 Run all commands from the project root.
 
+**If the Module 5B history already exists**, start the services in Step 2 and go to Step 7 to inspect the results. Step 4 replaces live tables and Step 6 with `--apply` writes to the live warehouse. For a rehearsal, use the trial commands under **How to reproduce** in the [measurement method](work/docs/runtime_report.md#method). Review the [handover](work/docs/module_5b_handover.md) before changing a shared baseline.
+
 ## 1. Configure the environment
 
 Create your local environment file.
@@ -117,6 +119,31 @@ Expected results for `cohort_1` include:
 | Products | 1,200 |
 | Promotions | 74 |
 
+## Preparing a new Module 5B handover
+
+Skip this section if the protected baseline already exists. The local handover records and the Iceberg warehouse are outside Git. A fresh checkout needs its own verified history before the jobs that read the protected baseline can run.
+
+After the live build and any planned monthly replacements, stop other writers. Run each command separately from the project root. Continue only after the preceding check succeeds. For each prompt enter the filename printed by the preceding command, without its directory.
+
+```powershell
+$work = '/home/jovyan/work'
+docker compose run --rm spark spark-submit "$work/diagnostics/verify_historical_tables.py"
+if ($LASTEXITCODE -ne 0) { throw 'Historical verification failed' }
+
+$verification = Read-Host 'Verified historical table filename'
+docker compose run --rm spark spark-submit "$work/jobs/08_reconcile_handover.py" --verification $verification
+if ($LASTEXITCODE -ne 0) { throw 'Handover reconciliation failed' }
+
+$reconciliation = Read-Host 'Successful handover reconciliation filename'
+docker compose run --rm spark python "$work/jobs/09_prepare_5b_baseline.py" --reconciliation $reconciliation
+if ($LASTEXITCODE -ne 0) { throw 'Baseline preparation failed' }
+
+docker compose run --rm spark spark-submit "$work/jobs/10_protect_5b_baseline.py"
+if ($LASTEXITCODE -ne 0) { throw 'Tag preview failed' }
+```
+
+Job 10 previews the tags. Review the nine snapshot references against the accepted handover before running the same Job 10 command with `--apply` to create missing tags. Keep the original handover records together with their warehouse. Never copy snapshot IDs between warehouses.
+
 ## 8. Stop the environment
 
 ```powershell
@@ -136,6 +163,7 @@ Do not use `docker compose down -v` unless you intend to remove the stored data.
 | [Data findings](work/docs/data_findings.md) | Source problems and reconciliation |
 | [Architecture decisions](work/docs/decisions/) | Design decisions and trade-offs |
 | [Runtime report](work/docs/runtime_report.md) | Benchmarks, tuning and performance |
+| [Promotion methodology](work/docs/promotion_methodology_comparison.md) | How Adwoa’s report and the curated results differ |
 | [Client memo](work/docs/client_memo.md) | Business findings and recommendations |
 | [Improvement](work/docs/improvement.md) | Interactive promotion scorecard |
 | [Recovery runbook](work/docs/runbooks/recovery.md) | Failure recovery and safe reprocessing |

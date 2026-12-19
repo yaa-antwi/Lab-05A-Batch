@@ -1,6 +1,6 @@
 # Running the 05A checks
 
-Run PowerShell from the project root with the Spark service started. The documented suite contains 14 runnable checks and `data_factory.py`, which provides small temporary fixtures. Use the script entry points because several checks use their own runners.
+Run PowerShell from the project root with the Spark service started. The documented suite contains 16 test scripts and `data_factory.py`, which provides small temporary fixtures. Use the script entry points because several checks use their own runners.
 
 ## Routine checks
 
@@ -28,7 +28,7 @@ foreach ($name in $checks) {
 }
 ```
 
-The first three cover logging, timing and writer admission. The concurrency test starts 100 local processes. The last two check export contracts and a changed field.
+The first three cover logging, timing and writer admission. The concurrency test starts 100 local processes. The last two use PyArrow to check export contracts and a changed field.
 
 ### Groups D through F · Spark checks
 
@@ -38,7 +38,7 @@ Use `spark-submit` so the driver can import PySpark in the lab container. Run th
 $groups = @{
     D = @("test_schemas", "test_source_readers", "test_01_profile_source_data")
     E = @("test_validation", "test_reconciliation")
-    F = @("test_promotion_rules", "test_iceberg_guard")
+    F = @("test_promotion_rules", "test_iceberg_guard", "test_monthly_catalog_isolation", "test_iceberg_drop_column")
 }
 function Invoke-Lab05ASparkChecks([string[]]$GroupsToRun) {
     foreach ($group in $GroupsToRun) {
@@ -53,7 +53,16 @@ function Invoke-Lab05ASparkChecks([string[]]$GroupsToRun) {
 Invoke-Lab05ASparkChecks -GroupsToRun D,E,F
 ```
 
-For Group E alone, use `Invoke-Lab05ASparkChecks -GroupsToRun E`. Expect four validation checks and eight reconciliation checks. Group D intentionally exercises failed inputs. Check the final test result. Group F uses a disposable Iceberg catalog.
+For Group E alone, use `Invoke-Lab05ASparkChecks -GroupsToRun E`. Expect four validation checks and eight reconciliation checks. Group D intentionally exercises failed inputs. Check the final test result. The three Iceberg tests in Group F each use their own temporary catalog. The catalog isolation test also reads the live namespace list. Each test stops Spark before its temporary directory is removed.
+
+To run only the two revised tests in PowerShell, use the following block from the project root.
+
+```powershell
+foreach ($name in "test_monthly_catalog_isolation", "test_iceberg_drop_column") {
+    docker compose exec -T spark spark-submit "/home/jovyan/work/tests/$name.py"
+    if ($LASTEXITCODE -ne 0) { throw "Failed $name" }
+}
+```
 
 ## Controlled interruption
 

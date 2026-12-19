@@ -1,9 +1,10 @@
 """Check that every contract reads back the exact values written.
 
 This tests Spark reading with explicit schemas. Source contract validation
-is tested separately in test_export_contract.py.
+is tested separately in test_extract_contract.py.
 
-Run: python work/tests/test_schemas.py
+Run from the project root with the Spark service running.
+    docker compose exec -T spark spark-submit /home/jovyan/work/tests/test_schemas.py
 """
 
 import sys

@@ -1,6 +1,6 @@
 """One-time, read-only check of the supplied cohort_1 history, before new writes.
 
-Place in work/jobs. Run with spark-submit in the lab Spark container.
+Place in work/diagnostics. Run with spark-submit in the lab Spark container.
 Only writes a JSON evidence file under work/evidence. It does not pin snapshots.
 The constants are observations from the 17 December build, not production rules.
 """

@@ -85,6 +85,12 @@ Each analyst configuration, individual month and optimised rebuild has one obser
 
 Run PowerShell from the project root with Docker running and the same cohort exports available. Use separate output directories for generated scales. Keep the original history unchanged.
 
+The supplied generator accepts scales up to 2×. The separate project copy for 3× changes only the upper limit and its error message. Compose normally mounts the original generator. To reproduce the larger dataset on a fresh installation, mount the second script for this command only. Skip generation when the 3× exports already exist. Never clear an existing dataset to rerun a benchmark.
+
+~~~powershell
+docker compose run --rm --volume "${PWD}/generate_history_3x.py:/tmp/generate_history_3x.py:ro" spark python /tmp/generate_history_3x.py --cohort cohort_1 --scale 3 --out /home/jovyan/data/history_3x
+~~~
+
 ~~~powershell
 $jobs = '/home/jovyan/work/jobs'
 docker compose --profile history up -d
@@ -158,6 +164,8 @@ docker compose run --rm spark python "$jobs/17_demonstrate_maintenance.py"
 | August 2026 replacement | 1 | 179.0s | — | 179.0s | Yes |
 | November 2024 replacement | 1 | 135.2s | — | 135.2s | Yes |
 | Across the three applied months | 3 | 160.7s | — | 179.0s | Yes, 3 of 3 |
+
+The corresponding Job 04 durations were 1,217.1s and 1,230.1s before optimisation and 1,089.9s afterwards. These cover the application itself. The wider runner times above include submission and process exit. Both clocks give the same pass or fail result for each run.
 
 All nine output tables matched their expected row counts. The rebuild produced 107,493,310 accepted events, 5,089,479 current order lines and 74 promotion results. All five transactional sources balanced independently.
 
@@ -282,6 +290,12 @@ The metadata change left the input counters unchanged. After the rewrite, the al
 
 I retained monthly partitions in the live history. They match the unit of reprocessing and produced fewer files. Category partitioning merits reconsideration if Adwoa’s 90-day queries become the main workload and repeated tests on a broader history confirm the runtime benefit. All nine protected tags and live table snapshots remained unchanged during the experiment.
 
+### Which changes reached the live tables
+
+The existing corrected order table contained `finance_reason` from its first recorded schema. All 1,884 corrected lines had reasons that matched the audit, with no missing or blank reasons. The live event table retained its monthly partitions. Adwoa can group by day and category using the existing fields.
+
+The experiment added `app_version` and a category partition field to a populated experimental table. It demonstrated metadata changes without rewriting existing files. It did not implement a later Finance column addition or a category partition change on the live tables.
+
 ### Compression
 
 I compared the same 16,351,581 records using hash distribution and a 128 MiB target file size. Both written datasets passed record comparison. The target size guides file creation and does not guarantee the final compressed size.
@@ -316,5 +330,6 @@ Compaction combined the live report’s 63 small files into one while preserving
 - **Capacity.** The local Spark report completed at triple volume. The full curated rebuild and monthly replacements were timed at today’s volume. The triple-volume report cannot establish that a triple-volume rebuild will meet the same deadline.
 - **Comparison limits.** Spark had twice the CPUs and three times the memory of Pandas. The benchmark establishes what each supplied configuration completed. It does not establish that every single-machine alternative would fail within 2 GiB. Pandas completed at 0.025× and failed at 0.035×. The exact cutoff remains unknown.
 - **Reliability.** Both unoptimised runner submissions missed the target. The optimised version passed once. August’s one-second margin and the separate manifest cost matter when scheduling a recovery. A month containing Finance changes or a global report rewrite may take longer.
+- **Record availability.** The runner totals, individual tuning trials and compression measurements are retained here as reported results. The available application timings support the rebuild comparison, but they cannot reproduce the exact runner totals. The individual tuning and compression measurements could not be independently checked from the retained outputs.
 - **Measurement gaps.** The compression experiment measured stored bytes and query duration. It did not establish per-codec scan bytes. The live compaction measured file counts, active sizes and row counts. A matched query before and after compaction was unavailable, so I make no claim about its effect on query runtime or bytes scanned.
 - **Interpretation.** Peak memory includes the container’s processes. Cumulative task times can overlap. A Spark task’s input counter, a compressed file’s size and physical disk traffic measure different things. I used each only for its stated comparison.
