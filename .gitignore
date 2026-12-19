@@ -8,18 +8,24 @@ __pycache__/
 .venv/
 # Testing
 .pytest_cache/
-# Data files
+# Generated data and run artifacts
 *.csv
 *.parquet
 *.xlsx
 *.json
-# Allow small synthetic test data
-!data/sample/**
-# Jupyter
-.ipynb_checkpoints/
 *.log
-outputs
-# Evidence folder: keep only images
+/work/backups/
+/work/indexes/
+/work/logs/
+/work/tests/logs/
+/work/outputs/
+
+# Small synthetic fixtures and assessment evidence
+!/data/sample/**
+!/work/evidence/**/*.json
+!/work/evidence/**/*.log
+
+# Keep recovered evidence locally, but commit only images
 work/evidence/**
 !work/evidence/**/*.png
 !work/evidence/**/*.jpg
