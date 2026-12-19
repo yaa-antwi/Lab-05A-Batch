@@ -12,6 +12,9 @@ from pathlib import Path
 WORK_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK_DIR))
 
+from common.spark_results import bounded_rows
+
+from pyspark import StorageLevel
 from pyspark.sql import DataFrame, SparkSession, functions as F
 
 from common import config
@@ -134,44 +137,45 @@ def existing_columns(df: DataFrame, requested_columns: list[str]):
 def profile_inventory(df: DataFrame, name: str, logger):
     report(logger, f"\n## {name}: inventory")
 
-    total_rows = df.count()
-    report(logger, f"- Total rows: {total_rows:,}")
-
     if "source_file" not in df.columns:
+        report(logger, f"- Total rows: {df.count():,}")
         report(logger, "- Source-file information unavailable.")
         return
 
-    files = df.groupBy("source_file").count()
+    files = df.groupBy("source_file").count().cache()
+    try:
+        summary = files.agg(
+            F.sum("count").alias("rows"),
+            F.count("*").alias("files"),
+            F.min("count").alias("minimum"),
+            F.expr("percentile_approx(count, 0.5)").alias("median"),
+            F.max("count").alias("maximum"),
+        ).first()
 
-    file_count = files.count()
-    report(logger, f"- Files represented: {file_count:,}")
+        report(logger, f"- Total rows: {summary['rows'] or 0:,}")
+        report(logger, f"- Files represented: {summary['files']:,}")
+        if not summary["files"]:
+            return
 
-    if file_count == 0:
-        return
-
-    summary = files.agg(
-        F.min("count").alias("minimum"),
-        F.expr("percentile_approx(count, 0.5)").alias("median"),
-        F.max("count").alias("maximum"),
-    ).first()
-
-    report(
-        logger,
-        "- Rows per file (min / median / max): "
-        f"{summary['minimum']:,} / "
-        f"{summary['median']:,} / "
-        f"{summary['maximum']:,}",
-    )
-
-    report(logger, "- Five largest files:")
-
-    for row in files.orderBy(
-        F.desc("count")
-    ).limit(5).collect():
         report(
             logger,
-            f"  - {row['count']:,} rows: {row['source_file']}",
+            "- Rows per file (min / median / max): "
+            f"{summary['minimum']:,} / "
+            f"{summary['median']:,} / "
+            f"{summary['maximum']:,}",
         )
+
+        report(logger, "- Five largest files:")
+
+        for row in files.orderBy(
+            F.desc("count")
+        ).take(5):
+            report(
+                logger,
+                f"  - {row['count']:,} rows: {row['source_file']}",
+            )
+    finally:
+        files.unpersist()
 
 
 def profile_missing_values(df: DataFrame, name: str, logger):
@@ -238,9 +242,7 @@ def profile_categories(df: DataFrame, name: str, logger):
             .orderBy(
                 F.desc("count"),
                 F.asc_nulls_last(column_name),
-            )
-            .limit(30)
-            .collect()
+            ).take(30)
         )
 
         for row in values:
@@ -355,123 +357,127 @@ def profile_repeated_keys(
         .filter(F.col("record_count") > 1)
     )
 
-    # Calculate both totals in one aggregation.
-    repeated_summary = repeated.agg(
-        F.count(F.lit(1)).alias("groups"),
-        F.sum("record_count").alias("rows"),
-    ).first()
+    repeated.persist(StorageLevel.DISK_ONLY)
+    try:
+        # Calculate both totals in one aggregation.
+        repeated_summary = repeated.agg(
+            F.count(F.lit(1)).alias("groups"),
+            F.sum("record_count").alias("rows"),
+        ).first()
 
-    repeated_groups = repeated_summary["groups"] or 0
-    rows_in_groups = repeated_summary["rows"] or 0
+        repeated_groups = repeated_summary["groups"] or 0
+        rows_in_groups = repeated_summary["rows"] or 0
 
-    report(
-        logger,
-        f"- Repeated key groups: {repeated_groups:,}",
-    )
-
-    report(
-        logger,
-        f"- Rows belonging to repeated groups: "
-        f"{rows_in_groups:,}",
-    )
-
-    if repeated_groups == 0:
-        return
-
-    report(logger, "- Example repeated keys:")
-
-    for row in repeated.orderBy(
-        F.desc("record_count")
-    ).limit(10).collect():
-
-        key_description = ", ".join(
-            f"{key}={row[key]!r}"
-            for key in keys
+        report(
+            logger,
+            f"- Repeated key groups: {repeated_groups:,}",
         )
 
         report(
             logger,
-            f"  - {key_description}; "
-            f"rows={row['record_count']:,}",
+            f"- Rows belonging to repeated groups: "
+            f"{rows_in_groups:,}",
         )
 
-    # source_file is provenance, not business-row content.
-    # Exclude it when comparing repeated-key payloads.
-    payload_columns = [
-        column
-        for column in df.columns
-        if column not in keys and column != "source_file"
-    ]
+        if repeated_groups == 0:
+            return
 
-    if not payload_columns:
-        return
+        report(logger, "- Example repeated keys:")
 
-    # Use null-safe equality so repeated groups with null key
-    # values are not lost during the join.
-    source = df.alias("source")
-    repeated_keys = repeated.select(*keys).alias("repeated_keys")
+        for row in repeated.orderBy(
+            F.desc("record_count")
+        ).take(10):
 
-    join_condition = None
+            key_description = ", ".join(
+                f"{key}={row[key]!r}"
+                for key in keys
+            )
 
-    for key in keys:
-        condition = F.col(f"source.{key}").eqNullSafe(
-            F.col(f"repeated_keys.{key}")
+            report(
+                logger,
+                f"  - {key_description}; "
+                f"rows={row['record_count']:,}",
+            )
+
+        # source_file is provenance, not business-row content.
+        # Exclude it when comparing repeated-key payloads.
+        payload_columns = [
+            column
+            for column in df.columns
+            if column not in keys and column != "source_file"
+        ]
+
+        if not payload_columns:
+            return
+
+        # Use null-safe equality so repeated groups with null key
+        # values are not lost during the join.
+        source = df.alias("source")
+        repeated_keys = repeated.select(*keys).alias("repeated_keys")
+
+        join_condition = None
+
+        for key in keys:
+            condition = F.col(f"source.{key}").eqNullSafe(
+                F.col(f"repeated_keys.{key}")
+            )
+
+            if join_condition is None:
+                join_condition = condition
+            else:
+                join_condition = join_condition & condition
+
+        repeated_rows = (
+            source.join(
+                repeated_keys,
+                on=join_condition,
+                how="inner",
+            )
+            .select("source.*")
         )
 
-        if join_condition is None:
-            join_condition = condition
-        else:
-            join_condition = join_condition & condition
-
-    repeated_rows = (
-        source.join(
-            repeated_keys,
-            on=join_condition,
-            how="inner",
+        repeated_records = (
+            repeated_rows
+            .select(*keys, *payload_columns)
+            .dropDuplicates()
         )
-        .select("source.*")
-    )
 
-    repeated_records = (
-        repeated_rows
-        .select(*keys, *payload_columns)
-        .dropDuplicates()
-    )
-
-    variants = (
-        repeated_records
-        .groupBy(*keys)
-        .agg(
-            F.count(F.lit(1)).alias("versions")
+        variants = (
+            repeated_records
+            .groupBy(*keys)
+            .agg(
+                F.count(F.lit(1)).alias("versions")
+            )
         )
-    )
 
-    summary = variants.agg(
-        F.sum(
-            F.when(
-                F.col("versions") == 1, 1
-            ).otherwise(0)
-        ).alias("one_version"),
-        F.sum(
-            F.when(
-                F.col("versions") > 1, 1
-            ).otherwise(0)
-        ).alias("multiple_versions"),
-    ).first()
+        summary = variants.agg(
+            F.sum(
+                F.when(
+                    F.col("versions") == 1, 1
+                ).otherwise(0)
+            ).alias("one_version"),
+            F.sum(
+                F.when(
+                    F.col("versions") > 1, 1
+                ).otherwise(0)
+            ).alias("multiple_versions"),
+        ).first()
 
-    report(
-        logger,
-        "- Repeated-key groups with one distinct "
-        "business-payload version: "
-        f"{summary['one_version'] or 0:,}",
-    )
+        report(
+            logger,
+            "- Repeated-key groups with one distinct "
+            "business-payload version: "
+            f"{summary['one_version'] or 0:,}",
+        )
 
-    report(
-        logger,
-        "- Repeated-key groups with differing "
-        "business-payload versions: "
-        f"{summary['multiple_versions'] or 0:,}",
-    )
+        report(
+            logger,
+            "- Repeated-key groups with differing "
+            "business-payload versions: "
+            f"{summary['multiple_versions'] or 0:,}",
+        )
+    finally:
+        repeated.unpersist()
 
 
 def profile_timestamps(
@@ -533,7 +539,7 @@ def profile_monthly_counts(
         .orderBy("month")
     )
 
-    for row in monthly.collect():
+    for row in bounded_rows(monthly, 64):
         report(
             logger,
             f"- {row['month']}: {row['count']:,}",
@@ -663,7 +669,7 @@ def profile_clickstream_partitions(
         .orderBy("partition_value")
     )
 
-    for row in partition_counts.collect():
+    for row in bounded_rows(partition_counts, 1024):
         report(
             logger,
             f"  - {row['partition_value']}: {row['count']:,}",
@@ -689,9 +695,7 @@ def profile_finance_corrections(
         values = (
             df.groupBy(column_name)
             .count()
-            .orderBy(F.desc("count"))
-            .limit(30)
-            .collect()
+            .orderBy(F.desc("count")).take(30)
         )
 
         for row in values:
@@ -718,22 +722,14 @@ def profile_finance_corrections(
         .filter(F.col("rows") > 1)
     )
 
-    report(
-        logger,
-        "- Repeated correction order-line keys: "
-        f"{repeated.count():,}",
-    )
-
-    conflicting = repeated.filter(
-        (F.col("amount_versions") > 1)
-        | (F.col("reason_versions") > 1)
-    )
-
-    report(
-        logger,
-        "- Repeated keys with differing amounts or reasons: "
-        f"{conflicting.count():,}",
-    )
+    summary = repeated.agg(
+        F.count("*").alias("groups"),
+        F.count_if(
+            (F.col("amount_versions") > 1) | (F.col("reason_versions") > 1)
+        ).alias("conflicts"),
+    ).first()
+    report(logger, f"- Repeated correction order-line keys: {summary['groups']:,}")
+    report(logger, f"- Repeated keys with differing amounts or reasons: {summary['conflicts']:,}")
 
 
 def profile_promotions(
@@ -839,7 +835,7 @@ def profile_relationships(
         "line_no",
     )
 
-    distinct_correction_keys = correction_keys.dropDuplicates()
+    grouped_keys = correction_keys.groupBy("order_id", "line_no").count()
 
     for name in ["legacy_orders", "platform_orders"]:
         orders = datasets.get(name)
@@ -857,52 +853,41 @@ def profile_relationships(
             F.col("line_no").cast("string").alias("line_no"),
         ).dropDuplicates()
 
-        matched_records = correction_keys.join(
-            order_keys,
+        matching = grouped_keys.join(
+            order_keys.withColumn("found", F.lit(True)),
             ["order_id", "line_no"],
-            "inner",
+            "left",
         )
-
-        unmatched_records = correction_keys.join(
-            order_keys,
-            ["order_id", "line_no"],
-            "left_anti",
-        )
-
-        matched_keys = distinct_correction_keys.join(
-            order_keys,
-            ["order_id", "line_no"],
-            "inner",
-        )
-
-        unmatched_keys = distinct_correction_keys.join(
-            order_keys,
-            ["order_id", "line_no"],
-            "left_anti",
-        )
+        found = F.col("found").isNotNull()
+        totals = matching.agg(
+            F.sum(F.when(found, F.col("count")).otherwise(0)).alias("matched_records"),
+            F.sum(F.when(~found, F.col("count")).otherwise(0)).alias("unmatched_records"),
+            F.count_if(found).alias("matched_keys"),
+            F.count_if(~found).alias("unmatched_keys"),
+        ).first()
 
         report(
             logger,
             f"- {name}: Finance correction records matching "
-            f"order lines: {matched_records.count():,}",
+            f"order lines: {totals['matched_records'] or 0:,}",
         )
 
         report(
             logger,
             f"- {name}: distinct Finance correction keys matching "
-            f"order lines: {matched_keys.count():,}",
+            f"order lines: {totals['matched_keys'] or 0:,}",
         )
 
         report(
             logger,
             f"- {name}: Finance correction records without "
-            f"a matching order line: {unmatched_records.count():,}",
+            f"a matching order line: {totals['unmatched_records'] or 0:,}",
         )
 
         report(
             logger,
             f"- {name}: distinct Finance correction keys without "
-            f"a matching order line: {unmatched_keys.count():,}",
+            f"a matching order line: {totals['unmatched_keys'] or 0:,}",
         )
 
 
@@ -944,59 +929,63 @@ def main():
                     )
                     continue
 
-                profile_inventory(df, name, logger)
-                profile_missing_values(df, name, logger)
-                profile_categories(df, name, logger)
-                profile_numeric_values(df, name, logger)
-                profile_repeated_keys(df, name, logger)
-                profile_timestamps(df, name, logger)
+                df.persist(StorageLevel.DISK_ONLY)
+                try:
+                    profile_inventory(df, name, logger)
+                    profile_missing_values(df, name, logger)
+                    profile_categories(df, name, logger)
+                    profile_numeric_values(df, name, logger)
+                    profile_repeated_keys(df, name, logger)
+                    profile_timestamps(df, name, logger)
 
-                if name in [
-                    "legacy_clickstream",
-                    "platform_clickstream",
-                ]:
-                    profile_monthly_counts(
-                        df,
-                        name,
-                        "event_ts",
-                        logger,
-                    )
+                    if name in [
+                        "legacy_clickstream",
+                        "platform_clickstream",
+                    ]:
+                        profile_monthly_counts(
+                            df,
+                            name,
+                            "event_ts",
+                            logger,
+                        )
 
-                    profile_clickstream_partitions(
-                        df,
-                        name,
-                        logger,
-                    )
+                        profile_clickstream_partitions(
+                            df,
+                            name,
+                            logger,
+                        )
 
-                if name in [
-                    "legacy_orders",
-                    "platform_orders",
-                ]:
-                    profile_monthly_counts(
-                        df,
-                        name,
-                        "order_ts",
-                        logger,
-                    )
+                    if name in [
+                        "legacy_orders",
+                        "platform_orders",
+                    ]:
+                        profile_monthly_counts(
+                            df,
+                            name,
+                            "order_ts",
+                            logger,
+                        )
 
-                    profile_monthly_counts(
-                        df,
-                        name,
-                        "exported_at",
-                        logger,
-                    )
+                        profile_monthly_counts(
+                            df,
+                            name,
+                            "exported_at",
+                            logger,
+                        )
 
-                if name == "finance_corrections":
-                    profile_finance_corrections(
-                        df,
-                        logger,
-                    )
+                    if name == "finance_corrections":
+                        profile_finance_corrections(
+                            df,
+                            logger,
+                        )
 
-                if name == "promotions":
-                    profile_promotions(
-                        df,
-                        logger,
-                    )
+                    if name == "promotions":
+                        profile_promotions(
+                            df,
+                            logger,
+                        )
+                finally:
+                    df.unpersist(blocking=True)
 
             profile_relationships(
                 datasets,

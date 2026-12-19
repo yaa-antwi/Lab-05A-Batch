@@ -4,8 +4,11 @@
 Inspection:
     --inspect
 
-Experiment:
+Event experiment:
     --experiment
+
+Isolated Finance experiment:
+    --finance-evolution
 
 The experiment never modifies live curated tables or their protected tags.
 """
@@ -17,7 +20,7 @@ import os
 import re
 import sys
 
-from collections import Counter
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
@@ -28,6 +31,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
 
 from common.write_guard import pipeline_access
 from common.iceberg_checks import (
@@ -90,6 +94,46 @@ WARMUP_RUNS = 1
 MEASURED_RUNS = 3
 
 
+def bounded_rows(frame, maximum):
+    """Reject overflow instead of silently returning a partial report."""
+    if not isinstance(maximum, int) or not 1 <= maximum <= 4096:
+        raise ValueError("Expected a summary limit between 1 and 4096")
+    rows = frame.take(maximum + 1)
+    if len(rows) > maximum:
+        raise ValueError(
+            f"Summary exceeds {maximum} rows. Check grouping and input scope."
+        )
+    return rows
+
+
+def compare_rows(expected, actual):
+    """Count both sides and both differences in one duplicate-aware query.
+
+    The caller aligns the columns by position. Grouping on the entire row
+    preserves nulls and avoids relying on a hash as proof of equality.
+    """
+    from pyspark.sql import functions as F
+
+    def tagged(frame, side):
+        return frame.select(
+            F.struct(*[F.col(c).alias(f"c{i}") for i, c in enumerate(frame.columns)]).alias("record"),
+            F.lit(side).alias("side"),
+        )
+
+    records = tagged(expected, 1).union(tagged(actual, -1))
+    groups = records.groupBy("record").agg(
+        F.count_if(F.col("side") == 1).alias("before"),
+        F.count_if(F.col("side") == -1).alias("after"),
+    )
+    delta = F.col("before") - F.col("after")
+    return groups.agg(
+        F.coalesce(F.sum("before"), F.lit(0)).alias("before"),
+        F.coalesce(F.sum("after"), F.lit(0)).alias("after"),
+        F.coalesce(F.sum(F.greatest(delta, F.lit(0))), F.lit(0)).alias("missing"),
+        F.coalesce(F.sum(F.greatest(-delta, F.lit(0))), F.lit(0)).alias("additional"),
+    ).first()
+
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -124,9 +168,11 @@ def metadata_path(name, uri):
 def versions(s, name):
 
     rows = (
-        s.table(NS + name + ".metadata_log_entries")
-        .select("file")
-        .collect()
+        bounded_rows(
+            s.table(NS + name + ".metadata_log_entries")
+            .select("file"),
+            1024,
+        )
     )
 
     paths = sorted(
@@ -313,7 +359,7 @@ def inspect_layout(s, name, main):
     if fields:
         group += ", partition"
 
-    stats = s.sql(
+    stats = bounded_rows(s.sql(
         f"""
         SELECT
             {group},
@@ -324,7 +370,7 @@ def inspect_layout(s, name, main):
         FROM {table}.files
         GROUP BY {group}
         """
-    ).collect()
+    ), 512)
 
     info["file_groups"] = [
         row.asDict(recursive=True)
@@ -407,8 +453,7 @@ def check_tags(s, expected):
 
         rows = (
             s.table(table + ".refs")
-            .where(f"name = '{TAG}'")
-            .collect()
+            .where(f"name = '{TAG}'").take(2)
         )
 
         require(
@@ -420,9 +465,17 @@ def check_tags(s, expected):
         )
 
 
-def finance(s, heads):
+def reuse(frame, cleanup):
+    """Keep repeated reads off the source without filling the driver's memory."""
+    from pyspark import StorageLevel
 
-    from pyspark.sql import functions as F
+    if not frame.is_cached:
+        frame.persist(StorageLevel.DISK_ONLY)
+        cleanup.callback(frame.unpersist, blocking=True)
+    return frame
+
+
+def finance(s, heads):
 
     def read(name):
 
@@ -434,8 +487,16 @@ def finance(s, heads):
             .table(table)
         )
 
-    lines = read(ORDERS)
-    audit = read(AUDIT)
+    with ExitStack() as cleanup:
+        lines = read(ORDERS)
+        if "finance_reason" in lines.columns:
+            lines = lines.select("order_id", "line_no", "finance_reason", "finance_corrected",
+                                 "discount_ghs", "source_system")
+        return validate_finance(reuse(lines, cleanup), reuse(read(AUDIT), cleanup))
+
+
+def validate_finance(lines, audit):
+    from pyspark.sql import functions as F
 
     if "finance_reason" not in lines.columns:
 
@@ -472,69 +533,39 @@ def finance(s, heads):
 
     ).first().asDict()
 
-    observed = (
-        lines.where(flag)
-        .select(
-            "order_id",
-            "line_no",
-            reason,
-            "discount_ghs",
-            "source_system",
+    observed = lines.where(flag).select(
+        "order_id", "line_no", reason.alias("reason"), "discount_ghs", "source_system"
+    ).cache()
+    expected = audit.where(F.col("application_status") == "applied").select(
+        "order_id", "line_no", F.trim("reason").alias("reason"), "correct_discount_ghs"
+    )
+    try:
+        status = F.col("application_status")
+        names = ("applied", "duplicate", "unmatched")
+        counts = audit.agg(
+            *(count_if(status == name).alias(name) for name in names),
+            count_if(status.isNull() | ~status.isin(*names)).alias("invalid"),
+        ).first()
+        statuses = {name: counts[name] for name in names}
+        if counts["invalid"]:
+            statuses["invalid"] = counts["invalid"]
+
+        metrics = observed.agg(
+            F.countDistinct(F.struct("order_id", "line_no")).alias("keys"),
+            count_if(~F.col("source_system").eqNullSafe(F.lit("platform"))).alias("other"),
+        ).first()
+        actual = observed.drop("source_system")
+        differences = compare_rows(expected, actual)
+        # Compare both directions, preserving duplicate instructions.
+        result.update(
+            audit_counts=statuses,
+            applied_missing_or_different=differences["missing"],
+            corrected_missing_or_different=differences["additional"],
+            corrected_key_count=metrics["keys"],
+            non_platform=metrics["other"],
         )
-        .limit(1885)
-        .collect()
-    )
-
-    instructions = (
-        audit.select(
-            "order_id",
-            "line_no",
-            F.trim("reason"),
-            "correct_discount_ghs",
-            "application_status",
-        )
-        .limit(1892)
-        .collect()
-    )
-
-    statuses = Counter(
-        row[4]
-        for row in instructions
-    )
-
-    expected = Counter(
-        tuple(row[:4])
-        for row in instructions
-        if row[4] == "applied"
-    )
-
-    actual = Counter(
-        tuple(row[:4])
-        for row in observed
-    )
-
-    result.update(
-
-        audit_counts=dict(statuses),
-
-        applied_missing_or_different=sum(
-            (expected - actual).values()
-        ),
-
-        corrected_missing_or_different=sum(
-            (actual - expected).values()
-        ),
-
-        corrected_key_count=len({
-            tuple(row[:2])
-            for row in observed
-        }),
-
-        non_platform=sum(
-            row[4] != "platform"
-            for row in observed
-        ),
-    )
+    finally:
+        observed.unpersist()
 
     result["passed"] = (
 
@@ -548,7 +579,8 @@ def finance(s, heads):
             "unmatched": 5,
         }
 
-        and actual == expected
+        and result["applied_missing_or_different"] == 0
+        and result["corrected_missing_or_different"] == 0
 
         and not any(
             result[key]
@@ -664,9 +696,11 @@ def experiment_metadata(s, table):
     s.catalog.refreshTable(table)
 
     rows = (
-        s.table(table + ".metadata_log_entries")
-        .select("file")
-        .collect()
+        bounded_rows(
+            s.table(table + ".metadata_log_entries")
+            .select("file"),
+            1024,
+        )
     )
 
     require(
@@ -772,9 +806,11 @@ def live_heads(s):
         s.catalog.refreshTable(table)
 
         rows = (
-            s.table(table + ".metadata_log_entries")
-            .select("file")
-            .collect()
+            bounded_rows(
+                s.table(table + ".metadata_log_entries")
+                .select("file"),
+                1024,
+            )
         )
 
         require(
@@ -814,9 +850,11 @@ def file_paths(s, table):
     return {
         row["file_path"]
         for row in (
-            data_files(s, table)
-            .select("file_path")
-            .collect()
+            bounded_rows(
+                data_files(s, table)
+                .select("file_path"),
+                512,
+            )
         )
     }
 
@@ -828,12 +866,14 @@ def outside_month_files(s, table, month):
     return {
         row["file_path"]
         for row in (
-            data_files(s, table)
-            .where(
-                F.col("partition.event_month") != month
+            bounded_rows(
+                data_files(s, table)
+                .where(
+                    F.col("partition.event_month") != month
+                )
+                .select("file_path"),
+                512,
             )
-            .select("file_path")
-            .collect()
         )
     }
 
@@ -869,13 +909,15 @@ def file_summary(s, table):
         row.asDict()
 
         for row in (
-            files.groupBy("spec_id")
-            .agg(
-                F.count("*").alias("files"),
-                F.sum("record_count").alias("records"),
+            bounded_rows(
+                files.groupBy("spec_id")
+                .agg(
+                    F.count("*").alias("files"),
+                    F.sum("record_count").alias("records"),
+                )
+                .orderBy("spec_id"),
+                32,
             )
-            .orderBy("spec_id")
-            .collect()
         )
     ]
 
@@ -889,24 +931,24 @@ def category_counts(frame):
         (row["event_month"], row["category"]): row["count"]
 
         for row in (
-            frame.groupBy("event_month", "category")
-            .count()
-            .collect()
+            bounded_rows(
+                frame.groupBy("event_month", "category")
+                .count(),
+                128,
+            )
         )
     }
 
 
 def assert_same_rows(actual, expected, description):
 
-    actual = actual.select(*expected.columns)
-
+    differences = compare_rows(expected, actual.select(*expected.columns))
     require(
-        actual.exceptAll(expected).limit(1).count() == 0,
+        differences["additional"] == 0,
         f"{description}: unexpected or changed records",
     )
-
     require(
-        expected.exceptAll(actual).limit(1).count() == 0,
+        differences["missing"] == 0,
         f"{description}: missing records",
     )
 
@@ -961,36 +1003,37 @@ def benchmark(s, table, label):
 
                 rows = (
 
-                    s.table(table)
+                    bounded_rows(
+                        s.table(table)
 
-                    .where(predicate)
+                        .where(predicate)
 
-                    .groupBy(
-                        "event_date",
-                        "category",
+                        .groupBy(
+                            "event_date",
+                            "category",
+                        )
+
+                        .agg(
+
+                            F.count_if(
+                                F.col("event_type") == "page_view"
+                            ).alias("views"),
+
+                            F.count_if(
+                                F.col("event_type") == "cart_add"
+                            ).alias("cart_adds"),
+
+                            F.count_if(
+                                F.col("event_type") == "purchase"
+                            ).alias("purchases"),
+                        )
+
+                        .orderBy(
+                            "event_date",
+                            "category",
+                        ),
+                        2048,
                     )
-
-                    .agg(
-
-                        F.count_if(
-                            F.col("event_type") == "page_view"
-                        ).alias("views"),
-
-                        F.count_if(
-                            F.col("event_type") == "cart_add"
-                        ).alias("cart_adds"),
-
-                        F.count_if(
-                            F.col("event_type") == "purchase"
-                        ).alias("purchases"),
-                    )
-
-                    .orderBy(
-                        "event_date",
-                        "category",
-                    )
-
-                    .collect()
                 )
 
                 elapsed = perf_counter() - start
@@ -1105,6 +1148,12 @@ def overwrite_experiment(
 # ---------------------------------------------------------
 
 def experiment(s, guard, report):
+    with ExitStack() as cleanup:
+        # Cache only the pinned source. Each benchmark reads its own trial layout.
+        partition_trial(s, guard, report, cleanup)
+
+
+def partition_trial(s, guard, report, cleanup):
 
     from pyspark.sql import functions as F
 
@@ -1188,6 +1237,7 @@ def experiment(s, guard, report):
         "Expected source column app_version is absent",
     )
 
+    reuse(original, cleanup)
     expected_counts = category_counts(original)
 
     require(
@@ -1448,10 +1498,12 @@ def experiment(s, guard, report):
         row["spec_id"]
 
         for row in (
-            data_files(s, target)
-            .select("spec_id")
-            .distinct()
-            .collect()
+            bounded_rows(
+                data_files(s, target)
+                .select("spec_id")
+                .distinct(),
+                8,
+            )
         )
     }
 
@@ -1625,10 +1677,12 @@ def experiment(s, guard, report):
         row["spec_id"]
 
         for row in (
-            data_files(s, target)
-            .select("spec_id")
-            .distinct()
-            .collect()
+            bounded_rows(
+                data_files(s, target)
+                .select("spec_id")
+                .distinct(),
+                8,
+            )
         )
     }
 
@@ -1749,8 +1803,265 @@ def experiment(s, guard, report):
 
 
 # ---------------------------------------------------------
-# Entry point
+# Finance schema evolution
 # ---------------------------------------------------------
+
+# Finance evolution uses a fresh Hadoop catalog for each run. The live
+# catalog is only used for metadata checks and pinned snapshot reads.
+def finance_totals(frame):
+    from pyspark.sql import functions as F
+
+    return frame.agg(
+        F.count("*").alias("rows"),
+        F.count_if("finance_corrected").alias("corrected"),
+        F.sum("gross_line_value").alias("gross"),
+        F.sum("discount_ghs").alias("discount"),
+        F.sum("net_revenue_ghs").alias("net"),
+        F.sum(F.when(F.col("status") != "cancelled",
+                     F.col("net_revenue_ghs"))).alias("non_cancelled_net"),
+    ).first().asDict()
+
+
+def finance_state(s, target, location):
+    """Capture the schema, snapshot and exact active files of the trial only."""
+    s.catalog.refreshTable(target)
+    rows = bounded_rows(s.table(target + ".files").select(
+        "content", "file_path", "file_size_in_bytes", "record_count"
+    ), 4096)
+    files = {}
+    for row in rows:
+        uri = urlsplit(row.file_path)
+        path = Path(unquote(uri.path)).resolve()
+        require(uri.scheme in ("", "file") and not uri.netloc
+                and location / "data" in path.parents,
+                "Experimental file outside the Finance warehouse")
+        require(row.content == 0 and row.file_path not in files,
+                "Expected distinct copy-on-write data files")
+        files[row.file_path] = row.file_size_in_bytes
+    require(files and sum(r.record_count for r in rows) == 5_089_479,
+            "Unexpected experimental file record count")
+    return {
+        "snapshot": current_snapshot(s, target),
+        "schema": s.table(target).schema.jsonValue(),
+        "files": files,
+        "bytes": sum(files.values()),
+    }
+
+
+def finance_delta(before, after):
+    old, new = before["files"], after["files"]
+    added = new.keys() - old.keys()
+    removed = old.keys() - new.keys()
+    return dict(
+        files_before=len(old), files_after=len(new),
+        retained=len(old.keys() & new.keys()),
+        removed=len(removed), added=len(added),
+        removed_bytes=sum(old[p] for p in removed),
+        added_bytes=sum(new[p] for p in added),
+        removed_paths=sorted(removed), added_paths=sorted(added),
+    )
+
+
+def finance_trial(s, guard, tags, report, root):
+    with ExitStack() as cleanup:
+        isolated_finance_trial(s, guard, tags, report, root, cleanup)
+
+
+def isolated_finance_trial(s, guard, tags, report, root, cleanup):
+    from pyspark.sql import functions as F
+
+    # No caller-supplied catalog, table, path or SQL identifier.
+    catalog = "finance_" + uuid4().hex
+    warehouse = root / "warehouse"
+    prefix = "spark.sql.catalog." + catalog
+    s.conf.set(prefix, "org.apache.iceberg.spark.SparkCatalog")
+    s.conf.set(prefix + ".type", "hadoop")
+    s.conf.set(prefix + ".warehouse", str(warehouse))
+    require(s.conf.get(prefix + ".warehouse") == str(warehouse)
+            and not warehouse.exists() and warehouse.resolve() == warehouse,
+            "Expected a new isolated warehouse")
+    namespace = catalog + ".trial"
+    target = namespace + ".orders"
+    location = warehouse / "trial" / "orders"
+    report.update(experimental_table=target, warehouse=str(warehouse),
+                  protected_snapshots=tags, checks={}, states={}, seconds={})
+    checks = report["checks"]
+    states = report["states"]
+    elapsed = report["seconds"]
+
+    def pinned(name):
+        table = NS + name
+        return s.read.option("versionAsOf", tags[table]).table(table)
+
+    orders = reuse(pinned(ORDERS), cleanup)
+    instructions = reuse(pinned(AUDIT), cleanup)
+    report["source_finance"] = validate_finance(orders, instructions)
+    require(report["source_finance"]["passed"],
+            "Protected Finance audit or corrected lines failed validation")
+    audit = instructions.where("application_status = 'applied'").select(
+        "order_id", "line_no", "reason", "correct_discount_ghs"
+    )
+    expected = finance_totals(orders)
+    require(expected["rows"] == 5_089_479 and expected["corrected"] == 1_884,
+            "Unexpected cohort_1 population")
+    report["source_totals"] = expected
+    print("SOURCE_TOTALS", expected, flush=True)
+
+    require(catalog != "lake" and not target.startswith(NS)
+            and warehouse.resolve() == warehouse and WAREHOUSE not in warehouse.parents,
+            "Unsafe Finance write target")
+    s.sql(f"CREATE NAMESPACE {namespace}")
+    require(not s.catalog.tableExists(target), "Refusing to reuse a trial table")
+
+    def trial_head(table):
+        require(table == target, "Write outside the Finance experiment")
+        if not s.catalog.tableExists(table):
+            return None
+        s.catalog.refreshTable(table)
+        # A schema-only commit changes metadata without creating a snapshot.
+        entries = bounded_rows(s.table(table + ".metadata_log_entries").select("file"), 32)
+        versions_seen = []
+        for entry in entries:
+            uri = urlsplit(entry.file)
+            path = Path(unquote(uri.path)).resolve()
+            match = re.fullmatch(r"v(\d+)(?:\.gz)?\.metadata\.json(?:\.gz)?", path.name)
+            require(uri.scheme in ("", "file") and not uri.netloc and match
+                    and path.parent == location / "metadata",
+                    "Unexpected Finance experiment metadata location")
+            versions_seen.append(int(match[1]))
+        require(versions_seen, "Missing Finance trial metadata")
+        return f"{max(versions_seen)}:{current_snapshot(s, table)}"
+
+    guard.watch([target], trial_head)
+    with guard.writing(target):
+        start = perf_counter()
+        (orders.drop("finance_reason").writeTo(target).using("iceberg")
+         .partitionedBy(F.col("order_month"))
+         .tableProperty("format-version", "2")
+         .tableProperty("write.merge.mode", "copy-on-write")
+         .tableProperty("write.distribution-mode", "hash")
+         .create())
+        elapsed["create"] = perf_counter() - start
+
+    states["initial"] = finance_state(s, target, location)
+    require("finance_reason" not in s.table(target).columns,
+            "Trial should start without finance_reason")
+    report["before_totals"] = finance_totals(s.table(target))
+    require(report["before_totals"] == expected, "Initial totals differ")
+    print("TRIAL_CREATED", target, "FILES", len(states["initial"]["files"]), flush=True)
+
+    with guard.writing(target):
+        start = perf_counter()
+        s.sql(f"ALTER TABLE {target} ADD COLUMNS (finance_reason STRING)")
+        elapsed["add_column"] = perf_counter() - start
+
+    states["evolved"] = finance_state(s, target, location)
+    initial, evolved = states["initial"], states["evolved"]
+    report["schema_change"] = finance_delta(initial, evolved)
+    checks["metadata_only"] = (
+        initial["snapshot"] is not None
+        and initial["snapshot"] == evolved["snapshot"]
+        and initial["files"] == evolved["files"]
+        and evolved["schema"]["fields"][:-1] == initial["schema"]["fields"]
+        and s.table(target).schema["finance_reason"].dataType.simpleString() == "string"
+        and s.table(target).where("finance_reason IS NOT NULL").limit(1).count() == 0
+    )
+    require(checks["metadata_only"], "Column addition failed the metadata-only check")
+    print(f"ADD_COLUMN_SECONDS={elapsed['add_column']:.3f} "
+          "SNAPSHOT_UNCHANGED=TRUE DATA_FILES_CHANGED=0", flush=True)
+
+    # The source validation establishes one applied reason per corrected key.
+    # Only the reason is updated. No discount or revenue is recalculated.
+    view = "reasons_" + uuid4().hex
+    audit.createTempView(view)
+    try:
+        with guard.writing(target):
+            start = perf_counter()
+            s.sql(f"""
+                MERGE INTO {target} AS t USING {view} AS a
+                ON t.source_system = 'platform'
+                   AND t.order_id = a.order_id AND t.line_no = a.line_no
+                   AND t.finance_corrected = true
+                   AND t.discount_ghs = a.correct_discount_ghs
+                WHEN MATCHED AND t.finance_reason IS NULL
+                THEN UPDATE SET finance_reason = a.reason
+            """)
+            elapsed["backfill"] = perf_counter() - start
+    finally:
+        s.catalog.dropTempView(view)
+
+    states["final"] = finance_state(s, target, location)
+    delta = finance_delta(evolved, states["final"])
+    report["backfill"] = delta
+    require(states["final"]["snapshot"] is not None
+            and states["final"]["snapshot"] != evolved["snapshot"]
+            and delta["added"] and delta["removed"], "No copy-on-write backfill detected")
+    print(f"BACKFILL_SECONDS={elapsed['backfill']:.3f} FILES_REMOVED={delta['removed']} "
+          f"FILES_ADDED={delta['added']} FILES_RETAINED={delta['retained']} "
+          f"NEW_DATA_BYTES={delta['added_bytes']}", flush=True)
+
+    result = reuse(s.table(target), cleanup)
+    totals = finance_totals(result)
+    report["after_totals"] = totals
+    checks["totals_unchanged"] = totals == expected
+    require(checks["totals_unchanged"], "Backfill changed counts or financial totals")
+    reason = F.col("finance_reason")
+    invalid = result.where(
+        (F.col("finance_corrected") & (reason.isNull() | (F.trim(reason) == "")))
+        | (~F.col("finance_corrected") & reason.isNotNull())
+    ).count()
+    report["invalid_reason_rows"] = invalid
+    require(invalid == 0, "Missing, blank or unexpected reason")
+    require(dict(result.dtypes) == dict(orders.dtypes), "Final columns or types differ")
+    assert_same_rows(result, orders, "finance_trial_vs_protected_orders")
+    checks["all_rows_match"] = True
+    print(f"ORDER_LINES={totals['rows']} CORRECTED={totals['corrected']} "
+          f"INVALID_REASONS={invalid} NET_CHANGE_GHS={totals['net'] - expected['net']}",
+          flush=True)
+
+
+def run_finance_evolution(run, report):
+    # Per-run folders keep even an interrupted trial separate from all live writes.
+    root = WAREHOUSE.parent / "05a-evolution" / run
+    require(re.fullmatch(r"finance_evolution_[0-9a-f]{32}", run) is not None,
+            "Invalid Finance experiment identifier")
+    require(root.resolve() == root and WAREHOUSE.resolve() == WAREHOUSE
+            and WAREHOUSE not in root.parents, "Unsafe experimental path")
+    with pipeline_access(run + "_source", read_only=True) as live:
+        s = build_spark_session("05A-Finance-Evolution")
+        try:
+            require_warehouse(s)
+            tags = baseline_tags()
+            check_tags(s, tags)
+            before = live.watch(TABLES, lambda t: current_snapshot(s, t))
+            require(all(before.values()), "Missing live snapshot")
+            report["main_snapshots"] = before
+            metadata = live_heads(s)
+            report.update(live_before=metadata, application_id=s.sparkContext.applicationId)
+            root.mkdir(parents=True, exist_ok=False)
+            print(f"FINANCE_TRIAL_ROOT={root}", flush=True)
+            with pipeline_access(run, folder=root / "control") as guard:
+                try:
+                    finance_trial(s, guard, tags, report, root)
+                finally:
+                    # Also check the protected state after a handled trial error.
+                    check_tags(s, tags)
+                    after = live_heads(s)
+                    report["live_after"] = after
+                    require(after == metadata, "Live metadata or snapshots changed")
+                    live.finish()
+                    report.setdefault("checks", {}).update(
+                        protected_tags_unchanged=True, live_metadata_unchanged=True,
+                        live_snapshots_unchanged=True,
+                    )
+                    report["tags_verified"] = len(tags)
+                    print(f"TAGS_VERIFIED={len(tags)} LIVE_SNAPSHOTS_STABLE=TRUE "
+                          "LIVE_METADATA_STABLE=TRUE", flush=True)
+                guard.finish()
+            report["status"] = "SUCCESS"
+        finally:
+            stop_spark_session(s)
+
 
 def main():
 
@@ -1773,13 +2084,17 @@ def main():
         action="store_true",
     )
 
+    mode.add_argument("--finance-evolution", action="store_true",
+                      help="Add and backfill Finance reasons in a fresh trial warehouse")
+
     args = parser.parse_args()
 
-    label = (
-        "evolution_experiment"
-        if args.experiment
-        else "evolution_inspect"
-    )
+    if args.finance_evolution:
+        label = mode_name = "finance_evolution"
+    elif args.experiment:
+        label, mode_name = "evolution_experiment", "experiment"
+    else:
+        label, mode_name = "evolution_inspect", "inspect"
 
     run = label + "_" + uuid4().hex
 
@@ -1787,11 +2102,7 @@ def main():
 
         "run_id": run,
 
-        "mode": (
-            "experiment"
-            if args.experiment
-            else "inspect"
-        ),
+        "mode": mode_name,
 
         "status": "FAIL",
 
@@ -1811,7 +2122,10 @@ def main():
             "This job requires the configured live catalog",
         )
 
-        if args.inspect:
+        if args.finance_evolution:
+            run_finance_evolution(run, report)
+
+        elif args.inspect:
 
             with pipeline_access(
                 run,

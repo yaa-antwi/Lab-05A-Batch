@@ -228,7 +228,7 @@ def read(s, report):
     saved = str(doc["snapshots"][TABLE])
     def check_tag():
         s.catalog.refreshTable(TABLE)
-        refs = s.table(TABLE+".refs").where(f"name = '{TAG}'").collect()
+        refs = s.table(TABLE+".refs").where(f"name = '{TAG}'").take(2)
         need(len(refs)==1 and refs[0]["type"].upper()=="TAG" and str(refs[0]["snapshot_id"])==saved,
              "5B tag missing or differs from Job 09")
     check_tag()
@@ -238,10 +238,10 @@ def read(s, report):
         return s.read.option("versionAsOf",sid).table(TABLE)
     old,new = frame(saved),frame(head)
     need(len(old.columns)==26 and old.dtypes==new.dtypes, "Expected matching 26-column schemas")
-    def collect(frame):
-        return [r.asDict() for r in frame.limit(75).collect()]
-    rows = collect(new)
-    compare(collect(old),rows)
+    def scorecard_rows(frame):
+        return [r.asDict() for r in frame.take(75)]
+    rows = scorecard_rows(new)
+    compare(scorecard_rows(old),rows)
     check_tag()
     need(str(current_snapshot(s,TABLE))==head,"Current snapshot changed during comparison")
     report.update(rows=74,columns=26,differences=0)

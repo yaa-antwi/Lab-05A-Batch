@@ -16,6 +16,8 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from common.spark_results import bounded_rows
+
 from common.spark_session import (
     build_spark_session,
     stop_spark_session,
@@ -180,9 +182,9 @@ def references(spark, table):
 
     return {
         row["name"]: row.asDict()
-        for row in spark.table(
+        for row in bounded_rows(spark.table(
             table + ".refs"
-        ).collect()
+        ), 128)
     }
 
 
@@ -260,9 +262,9 @@ def table_location(spark, table):
 
     locations = [
         row[1]
-        for row in spark.sql(
+        for row in bounded_rows(spark.sql(
             f"DESCRIBE TABLE EXTENDED {table}"
-        ).collect()
+        ), 256)
         if row[0].strip() == "Location"
     ]
 
@@ -293,9 +295,9 @@ def snapshot_ids(spark, table):
 
     return {
         str(row["snapshot_id"])
-        for row in spark.table(
+        for row in bounded_rows(spark.table(
             table + ".snapshots"
-        ).select("snapshot_id").collect()
+        ).select("snapshot_id"), 128)
     }
 
 
@@ -304,10 +306,12 @@ def current_files(spark, table):
     return {
         str(local_path(row["file_path"]))
         for row in (
-            spark.table(table + ".files")
-            .where(F.col("content") == 0)
-            .select("file_path")
-            .collect()
+            bounded_rows(
+                spark.table(table + ".files")
+                .where(F.col("content") == 0)
+                .select("file_path"),
+                128,
+            )
         )
     }
 
@@ -418,13 +422,15 @@ def read_records(
     return [
         tuple(row)
         for row in (
-            frame.select(
-                "record_id",
-                "category",
-                "quantity",
+            bounded_rows(
+                frame.select(
+                    "record_id",
+                    "category",
+                    "quantity",
+                )
+                .orderBy("record_id"),
+                16,
             )
-            .orderBy("record_id")
-            .collect()
         )
     ]
 
@@ -590,7 +596,7 @@ def create_protected_tag(
             CREATE TAG {TRIAL_TAG}
             AS OF VERSION {snapshot}
             """
-        ).collect()
+        )
 
     check_trial_tag(
         spark,
@@ -630,9 +636,9 @@ def call_procedure(
 
     return [
         row.asDict(recursive=True)
-        for row in spark.sql(
+        for row in bounded_rows(spark.sql(
             statement
-        ).collect()
+        ), 128)
     ]
 
 

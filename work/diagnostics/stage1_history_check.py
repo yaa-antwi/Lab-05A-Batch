@@ -12,6 +12,8 @@ from pathlib import Path
 
 WORK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK))
+
+from common.spark_results import bounded_rows
 ROOT = Path("/home/jovyan/data/history")
 NS = "lake.curated."
 EXPECTED = {
@@ -66,7 +68,7 @@ def snapshot_ids(spark):
     for name in EXPECTED:
         table = NS + name
         spark.catalog.refreshTable(table)
-        rows = spark.sql(f"SELECT snapshot_id FROM {table}.refs WHERE name = 'main'").collect()
+        rows = spark.sql(f"SELECT snapshot_id FROM {table}.refs WHERE name = 'main'").take(2)
         if len(rows) != 1 or rows[0][0] is None:
             raise ValueError(f"Missing current snapshot for {table}")
         ids[name] = str(rows[0][0])
@@ -88,28 +90,29 @@ def inspect_history(spark, report):
     for name in EXPECTED:
         table = NS + name
         files = spark.table(table + ".files")
-        fields = ["file_path", "spec_id", "content", "record_count", "file_size_in_bytes"]
-        if "partition" in files.columns:
-            fields.append("partition")
-        report["files"][name] = [r.asDict(recursive=True) for r in files.select(*fields).collect()]
+        report["files"][name] = files.selectExpr(
+            "count(*) AS file_count",
+            "sum(file_size_in_bytes) AS total_bytes",
+            "sum(CASE WHEN content = 0 THEN record_count ELSE 0 END) AS data_records",
+        ).first().asDict()
         counts[name] = spark.table(table).count()
     check("curated_counts", counts, EXPECTED)
     totals = spark.sql(f"""SELECT source_name, SUM(row_count)
         FROM {NS}source_reconciliation_counts GROUP BY source_name""")
-    check("accounted_rows", {r[0]: r[1] for r in totals.collect()}, RAW)
+    check("accounted_rows", {r[0]: r[1] for r in bounded_rows(totals, 8)}, RAW)
     outcomes = spark.sql(f"""SELECT application_status, COUNT(*)
         FROM {NS}finance_correction_audit GROUP BY application_status""")
-    check("finance_outcomes", {r[0]: r[1] for r in outcomes.collect()}, FINANCE)
+    check("finance_outcomes", {r[0]: r[1] for r in bounded_rows(outcomes, 3)}, FINANCE)
     corrected = spark.sql(f"""SELECT COUNT(*), COUNT(NULLIF(TRIM(finance_reason), ''))
         FROM {NS}fact_order_line_corrected WHERE finance_corrected""").first()
     check("corrected_lines_and_reasons", list(corrected), [1884, 1884])
 
     # Use date values to avoid Python timestamp conversion across time zones.
-    reference = spark.sql(f"""SELECT promo_code, CAST(starts_at_local AS DATE)
-        FROM {NS}dim_promotion""").collect()
+    reference = bounded_rows(spark.sql(f"""SELECT promo_code, CAST(starts_at_local AS DATE)
+        FROM {NS}dim_promotion"""), 74)
     promos = {r[0]: r[1] for r in reference}
-    results = spark.sql(f"""SELECT promo_code, comparable_window_count
-        FROM {NS}fact_promotion_performance""").collect()
+    results = bounded_rows(spark.sql(f"""SELECT promo_code, comparable_window_count
+        FROM {NS}fact_promotion_performance"""), 74)
     stored = {r[0]: r[1] for r in results}
     if len(promos) != 74 or len(stored) != 74 or set(promos) != set(stored) or None in promos:
         raise ValueError("Expected the same 74 distinct non-null codes in both tables")

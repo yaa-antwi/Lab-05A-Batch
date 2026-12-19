@@ -26,8 +26,13 @@ def main():
                 timestamp '2025-03-17 20:00:00' ends_at_local
         """)
         _, ordinary = promotion_windows(spark, sales)
-        days = {str(row[0]) for row in ordinary.select("candidate_date").collect()}
-        if "2025-03-10" not in days or days & {"2025-03-17", "2025-07-14", "2024-12-16", "2025-01-06"}:
+        from pyspark.sql import functions as F
+        day = F.col("candidate_date").cast("string")
+        checks = ordinary.agg(
+            F.count_if(day == "2025-03-10").alias("included"),
+            F.count_if(day.isin("2025-03-17", "2025-07-14", "2024-12-16", "2025-01-06")).alias("excluded"),
+        ).first()
+        if not checks["included"] or checks["excluded"]:
             raise ValueError("Unexpected ordinary-day calendar")
         metrics = spark.sql("""
             SELECT 1 comparable_window_count, 3 promotion_views, 1 promotion_purchases,

@@ -15,6 +15,8 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from common.spark_results import bounded_rows
 from common.iceberg_checks import current_snapshot, require_warehouse
 from common.write_guard import pipeline_access
 
@@ -56,12 +58,12 @@ def local_path(uri):
 
 
 def properties(s, t):
-    return dict((r[0], r[1]) for r in s.sql(f"SHOW TBLPROPERTIES {t}").collect())
+    return dict((r[0], r[1]) for r in bounded_rows(s.sql(f"SHOW TBLPROPERTIES {t}"), 256))
 
 
 def references(s, t, target):
     s.catalog.refreshTable(t)
-    refs = {r["name"]: r.asDict() for r in s.table(t + ".refs").collect()}
+    refs = {r["name"]: r.asDict() for r in bounded_rows(s.table(t + ".refs"), 128)}
     tag = refs.get(TAG, {})
     check(tag.get("type", "").upper() == "TAG" and str(tag["snapshot_id"]) == target,
           f"Missing or conflicting 5B tag on {t}")
@@ -77,7 +79,7 @@ def references(s, t, target):
 def call(s, t, procedure, options):
     name = t.removeprefix("lake.")
     sql = f"CALL lake.system.{procedure}(table => '{name}', {options})"
-    return [r.asDict(recursive=True) for r in s.sql(sql).collect()]
+    return [r.asDict(recursive=True) for r in bounded_rows(s.sql(sql), 4096)]
 
 
 def orphan_options(data, cutoff, dry):
@@ -87,7 +89,7 @@ def orphan_options(data, cutoff, dry):
 
 def inspect(s, t, target, cutoff):
     refs, props = references(s, t, target)
-    location, = [r[1] for r in s.sql(f"DESCRIBE TABLE EXTENDED {t}").collect()
+    location, = [r[1] for r in bounded_rows(s.sql(f"DESCRIBE TABLE EXTENDED {t}"), 256)
                  if r[0].strip() == "Location"]
     root = local_path(location)
     check(root == WAREHOUSE / "curated" / t.split(".")[-1], f"Unexpected location {root}")
@@ -97,10 +99,10 @@ def inspect(s, t, target, cutoff):
         count_if(file_size_in_bytes < 33554432) AS under_32_mib,
         coalesce(sum(record_count),0) AS physical_records
         FROM {t}.files WHERE content = 0""").first().asDict()
-    history = s.sql(f"""SELECT CAST(snapshot_id AS STRING) AS id,
+    history = bounded_rows(s.sql(f"""SELECT CAST(snapshot_id AS STRING) AS id,
         CAST(committed_at AS STRING) AS committed_at,
         committed_at < TIMESTAMP '{cutoff}' AS older
-        FROM {t}.snapshots ORDER BY committed_at, snapshot_id""").collect()
+        FROM {t}.snapshots ORDER BY committed_at, snapshot_id"""), 1024)
     old = [r["id"] for r in history if r["older"]]
     candidates = call(s, t, "remove_orphan_files", orphan_options(data, cutoff, True))
     paths = sorted(r["orphan_file_location"] for r in candidates)

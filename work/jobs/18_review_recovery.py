@@ -62,10 +62,10 @@ def restore(spark, record, args):
     rows = spark.sql(f"""
         SELECT parent_id, summary['kk_run_id'] AS writer
         FROM {table}.snapshots WHERE snapshot_id = {int(expected)}
-    """).collect()
+    """).take(2)
     require(len(rows) == 1 and rows[0].writer == args.run_id
             and str(rows[0].parent_id) == target, "Unverified writer or intervening snapshots")
-    spark.read.option("versionAsOf", target).table(table).limit(1).collect()
+    spark.read.option("versionAsOf", target).table(table).limit(1).count()
     require(current_snapshot(spark, table) == expected, "Main changed during review")
     spark.sql(f"CALL lake.system.rollback_to_snapshot('curated.{table.split('.')[-1]}', {int(target)})").show()
     require(current_snapshot(spark, table) == target, "Rollback not confirmed")

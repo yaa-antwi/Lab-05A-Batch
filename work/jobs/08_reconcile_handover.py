@@ -18,6 +18,8 @@ from pathlib import Path
 WORK_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK_ROOT))
 
+from common.spark_results import bounded_rows
+
 from pyspark.sql import functions as F
 
 from common.spark_session import (
@@ -118,10 +120,10 @@ def read_table(spark, name, snapshots):
     )
 
 
-def collect_rows(df):
+def summary_rows(df):
     return [
         row.asDict(recursive=True)
-        for row in df.collect()
+        for row in bounded_rows(df, 256)
     ]
 
 
@@ -151,9 +153,10 @@ def reconcile_sources(spark, snapshots):
 
     print("\nSOURCE RECONCILIATION BY OUTCOME")
 
-    result.show(100, truncate=False)
-
-    return collect_rows(result)
+    rows = summary_rows(result)
+    for row in rows:
+        print(row)
+    return rows
 
 
 def reconcile_exceptions(spark, snapshots):
@@ -180,9 +183,10 @@ def reconcile_exceptions(spark, snapshots):
 
     print("\nSOURCE EXCEPTIONS BY REASON")
 
-    result.show(100, truncate=False)
-
-    return collect_rows(result)
+    rows = summary_rows(result)
+    for row in rows:
+        print(row)
+    return rows
 
 
 def reconcile_clickstream(spark, snapshots):
@@ -228,7 +232,7 @@ def reconcile_clickstream(spark, snapshots):
         )
     )
 
-    rows = collect_rows(result)
+    rows = summary_rows(result)
 
     print("\nHISTORICAL CLICKSTREAM COVERAGE")
 
@@ -288,8 +292,8 @@ def reconcile_orders(spark, snapshots):
         )
     )
 
-    original_rows = collect_rows(original_summary)
-    corrected_rows = collect_rows(corrected_summary)
+    original_rows = summary_rows(original_summary)
+    corrected_rows = summary_rows(corrected_summary)
 
     original_total = sum(
         row["export_versions"]
@@ -344,7 +348,7 @@ def reconcile_products(spark, snapshots):
         .orderBy("category")
     )
 
-    rows = collect_rows(result)
+    rows = summary_rows(result)
 
     print("\nPRODUCT CATEGORIES")
 

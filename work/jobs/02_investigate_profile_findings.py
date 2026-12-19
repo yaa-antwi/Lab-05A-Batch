@@ -11,6 +11,8 @@ from pathlib import Path
 WORK_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK_DIR))
 
+from common.spark_results import bounded_rows
+
 from pyspark import StorageLevel
 from pyspark.sql import functions as F
 
@@ -39,7 +41,7 @@ def log_sample(logger, title, dataframe, limit=10):
     """Log a limited sample without counting the full dataset."""
     logger.info(f"\n--- {title}; sample up to {limit} ---")
 
-    rows = dataframe.limit(limit).collect()
+    rows = dataframe.take(limit)
 
     if not rows:
         logger.info("No records found.")
@@ -53,7 +55,7 @@ def log_summary(logger, title, dataframe):
     """Execute and log a small summary result."""
     logger.info(f"\n--- {title} ---")
 
-    for row in dataframe.collect():
+    for row in bounded_rows(dataframe, 256):
         logger.info(str(row.asDict(recursive=True)))
 
 

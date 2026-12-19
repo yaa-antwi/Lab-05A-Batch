@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 WORK_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK_ROOT))
 
+from common.spark_results import bounded_rows
+
 from pyspark.sql import functions as F
 
 from common.spark_session import build_spark_session
@@ -459,11 +461,17 @@ def main():
         orders = prepare_orders(sources, products)
         promotions = prepare_promotions(sources)
 
+        if args.validate_counts:
+            from pyspark.sql import Observation
+            event_count, order_count = Observation(), Observation()
+            events = events.observe(event_count, F.count("*").alias("rows"))
+            orders = orders.observe(order_count, F.count("*").alias("rows"))
+
         result = build_report(events, orders, promotions)
 
         rows = [
             row.asDict()
-            for row in result.collect()
+            for row in bounded_rows(result, 74)
         ]
 
         with output_path.open(
@@ -503,8 +511,8 @@ def main():
         validation_started = time.perf_counter()
 
         if args.validate_counts:
-            report["loaded_events"] = events.count()
-            report["loaded_order_lines"] = orders.count()
+            report["loaded_events"] = event_count.get["rows"]
+            report["loaded_order_lines"] = order_count.get["rows"]
 
             if root.name == "benchmark_0025":
                 require(

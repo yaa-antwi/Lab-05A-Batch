@@ -236,11 +236,11 @@ def row_fingerprint(columns):
 
 
 def validate_unique(df, keys, label):
-    if (
+    if not (
         df.groupBy(*keys)
         .count()
         .filter(F.col("count") > 1)
-        .head(1)
+        .isEmpty()
     ):
         raise ValueError(
             f"{label} contains duplicate keys: {keys}"
@@ -415,7 +415,7 @@ def build_promotions(source):
         )
     )
 
-    if invalid.head(1):
+    if not invalid.isEmpty():
         raise ValueError(
             "promotions contain an invalid code or time window"
         )
@@ -663,6 +663,51 @@ def verify_platform_resends(platform_source, logger, *, resend_rows=None):
         )
 
 
+def log_event_counts(events, logger):
+    """Aggregate the event vocabulary in Spark and return only the resend count."""
+    sources = ("legacy", "platform")
+    outcomes = (
+        "accepted", "duplicate_resend", "outside_history_window",
+        "rejected_missing_timestamp",
+    )
+    kinds = ("page_view", "cart_add", "purchase", "search", "wishlist")
+    # Bound the diagnostic vocabulary without changing the stored event type.
+    kind = F.when(F.col("event_type").isin(*kinds), F.col("event_type")).otherwise("other")
+    groups = events.groupBy("source_system", "outcome", kind.alias("kind")).count()
+    labels = [
+        (source, outcome, event_type)
+        for source in sources
+        for outcome in outcomes
+        for event_type in (*kinds, "other")
+    ]
+    # These conditional sums run over the small group totals, not every event.
+    measures = []
+    for index, (source, outcome, event_type) in enumerate(labels):
+        match = (
+            (F.col("source_system") == source)
+            & (F.col("outcome") == outcome)
+            & (F.col("kind") == event_type)
+        )
+        measures.append(F.sum(F.when(match, F.col("count"))).alias(f"n{index}"))
+
+    platform_resend = (
+        (F.col("source_system") == "platform")
+        & (F.col("outcome") == "duplicate_resend")
+    )
+    summary = groups.agg(
+        F.sum("count").alias("total"),
+        F.sum(F.when(platform_resend, F.col("count"))).alias("resends"),
+        *measures,
+    ).first()
+    logger.info("RAW_EVENT_ROWS=%s", summary["total"] or 0)
+    for index, (source, outcome, event_type) in enumerate(labels):
+        rows = summary[f"n{index}"]
+        if rows:
+            logger.info("EVENT_COUNT source=%s outcome=%s type=%s rows=%s",
+                        source, outcome, event_type, rows)
+    return summary["resends"] or 0
+
+
 def build_events(sources, products, logger, cached):
     product_categories = products.select(
         "product_id",
@@ -690,18 +735,8 @@ def build_events(sources, products, logger, cached):
 
     events_all.persist(StorageLevel.DISK_ONLY)
     cached.append(events_all)
-    # Materialise once. Reuse this scan for outcome and event vocabulary counts.
-    stats = (events_all.groupBy("source_system", "outcome", "event_type")
-             .count().collect())
-    logger.info("RAW_EVENT_ROWS=%s", sum(row["count"] for row in stats))
-    for row in stats:
-        logger.info("EVENT_COUNT source=%s outcome=%s type=%s rows=%s",
-                    row["source_system"], row["outcome"], row["event_type"], row["count"])
-    if any(row["outcome"] == "duplicate_resend" for row in stats):
-        platform_resends = sum(
-            row["count"] for row in stats
-            if row["source_system"] == "platform" and row["outcome"] == "duplicate_resend"
-        )
+    platform_resends = log_event_counts(events_all, logger)
+    if platform_resends:
         verify_platform_resends(
             events_all.where(F.col("source_system") == "platform"),
             logger,
@@ -878,7 +913,7 @@ def build_order_history(sources, products, logger, cached):
     return orders_all, history
 
 
-def build_current_orders(history, logger):
+def build_current_orders(history, logger, *, cached=None):
     """Select the latest export without arbitrarily resolving timestamp ties."""
     window = (
         Window
@@ -892,6 +927,12 @@ def build_current_orders(history, logger):
         .filter(F.col("_rank") == 1)
         .drop("_rank")
     )
+
+    # Full builds reuse the ranked result for ties, overlap, corrections and audit.
+    # Monthly callers keep their existing cache policy.
+    if cached is not None:
+        current.persist(StorageLevel.MEMORY_AND_DISK)
+        cached.append(current)
 
     validate_unique(
         current,
@@ -986,7 +1027,7 @@ def prepare_finance(source):
         | F.col("raised_on").isNull()
     )
 
-    if invalid.head(1):
+    if not invalid.isEmpty():
         raise ValueError(
             "Finance corrections contain invalid required values"
         )
@@ -1000,12 +1041,29 @@ def prepare_finance(source):
         .filter(F.col("n") > 1)
     )
 
-    if conflicting.head(1):
+    if not conflicting.isEmpty():
         raise ValueError(
             "Finance has conflicting instructions for one order line"
         )
 
     return finance
+
+
+def log_finance_counts(audit, logger):
+    """Materialise the cached audit and count all three outcomes in one action."""
+    statuses = ("applied", "duplicate", "unmatched")
+    status = F.col("application_status")
+    summary = audit.agg(
+        F.count("*").alias("total"),
+        *[F.count_if(status == name).alias(name) for name in statuses],
+        F.count_if(status.isNull() | ~status.isin(*statuses)).alias("invalid"),
+    ).first()
+    if summary["invalid"]:
+        raise ValueError("Unrecognised or missing Finance outcome")
+    logger.info("Finance audit rows=%s", f"{summary['total']:,}")
+    for name in statuses:
+        logger.info("FINANCE_OUTCOME %s %s", name, summary[name])
+    return summary["total"]
 
 
 def apply_finance_corrections(current_orders, finance):
@@ -1301,18 +1359,6 @@ def check_against_raw(
     logger,
 ):
     """Compare outcome totals with independent raw source counts."""
-    recon_totals = {
-        row["source_name"]: row["total"]
-        for row in (
-            reconciliation
-            .groupBy("source_name")
-            .agg(
-                F.sum("row_count").alias("total")
-            )
-            .collect()
-        )
-    }
-
     names = [
         "legacy_clickstream",
         "platform_clickstream",
@@ -1320,6 +1366,23 @@ def check_against_raw(
         "platform_orders",
         "finance_corrections",
     ]
+
+    # One fixed-width row for the five independent source checks.
+    source = F.col("source_name")
+    measures = [
+        F.sum(F.when(source == name, F.col("row_count"))).alias(name)
+        for name in names
+    ]
+    invalid = (
+        source.isNull() | ~source.isin(*names)
+        | F.col("row_count").isNull() | (F.col("row_count") < 0)
+    )
+    summary = reconciliation.agg(
+        *measures, F.count_if(invalid).alias("invalid_groups")
+    ).first()
+    if summary["invalid_groups"]:
+        raise ValueError("Unknown source or invalid count in reconciliation")
+    recon_totals = {name: summary[name] or 0 for name in names}
 
     problems = []
 
@@ -1671,6 +1734,7 @@ def main():
                 current = build_current_orders(
                     order_history,
                     logger,
+                    cached=cached,
                 )
 
                 finance = prepare_finance(
@@ -1692,19 +1756,17 @@ def main():
                     StorageLevel.MEMORY_AND_DISK,
                 )
 
-                if corrected.where(
+                if not corrected.where(
                     (F.col("discount_ghs") < 0)
                     | (F.col("discount_ghs") > F.col("gross_line_value"))
                     | F.col("net_revenue_ghs").isNull()
-                ).head(1):
+                ).isEmpty():
                     raise ValueError("Invalid corrected line amount")
-                finance_rows = persist_and_count(
-                    finance_audit,
-                    "Finance audit rows",
-                    cached,
-                    logger,
-                    StorageLevel.MEMORY_AND_DISK,
-                )
+                finance_audit.persist(StorageLevel.MEMORY_AND_DISK)
+                cached.append(finance_audit)
+                finance_rows = log_finance_counts(finance_audit, logger)
+                current.unpersist(blocking=True)
+                cached[:] = [df for df in cached if df is not current]
 
                 logger.info(
                     "ORDER_VERSIONS history=%s current=%s superseded=%s",
@@ -1712,18 +1774,6 @@ def main():
                     f"{current_rows:,}",
                     f"{history_rows - current_rows:,}",
                 )
-
-                for row in (
-                    finance_audit
-                    .groupBy("application_status")
-                    .count()
-                    .collect()
-                ):
-                    logger.info(
-                        "FINANCE_OUTCOME %s %s",
-                        row["application_status"],
-                        row["count"],
-                    )
 
             with timed(logger, "reconciliation"):
                 run_id = getattr(
@@ -1784,7 +1834,7 @@ def main():
                     StorageLevel.MEMORY_AND_DISK,
                 )
 
-            if performance.where(F.col("comparable_window_count") <= 0).head(1):
+            if not performance.where(F.col("comparable_window_count") <= 0).isEmpty():
                 raise ValueError("Promotion lacks ordinary comparison windows")
 
             accepted_events = (

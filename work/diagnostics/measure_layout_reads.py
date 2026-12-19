@@ -12,6 +12,8 @@ from uuid import uuid4
 
 WORK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK))
+
+from common.spark_results import bounded_rows
 REPORT = "lake.curated.fact_promotion_performance"
 TRIAL = "lake.compression_trial"
 CODECS = ("snappy", "zstd")
@@ -48,7 +50,7 @@ def compare(sc, base, label, queries):
             sc.setJobGroup(group, f"{label} {name} {index}")
             try:
                 start = time.perf_counter()
-                rows = queries[name]().collect()
+                rows = bounded_rows(queries[name](), 2048)
                 elapsed = time.perf_counter() - start
             finally:
                 sc.setLocalProperty("spark.jobGroup.id", None)
@@ -66,7 +68,7 @@ def compare(sc, base, label, queries):
 
 def compression_tables(spark, suffix):
     found = {}
-    for row in spark.sql(f"SHOW TABLES IN {TRIAL}").collect():
+    for row in bounded_rows(spark.sql(f"SHOW TABLES IN {TRIAL}"), 512):
         match = re.fullmatch(r"clickstream_(snappy|zstd)_([0-9a-f]{12})", row.tableName)
         if match:
             found.setdefault(match[2], {})[match[1]] = TRIAL + "." + row.tableName
@@ -90,7 +92,7 @@ def measure(spark, guard, args, current_snapshot):
     print("APPLICATION", sc.applicationId)
     tables = {}
     if not args.compaction_only:
-        if "compression_trial" in {r[0] for r in spark.sql("SHOW NAMESPACES IN lake").collect()}:
+        if "compression_trial" in {r[0] for r in bounded_rows(spark.sql("SHOW NAMESPACES IN lake"), 128)}:
             tables = compression_tables(spark, args.pair)
         else:
             print("No Job 16 namespace. Compression measurement skipped.")
@@ -111,7 +113,7 @@ def measure(spark, guard, args, current_snapshot):
     })
     if tables:
         for codec, table in tables.items():
-            props = {r.key: r.value for r in spark.sql(f"SHOW TBLPROPERTIES {table}").collect()}
+            props = {r.key: r.value for r in bounded_rows(spark.sql(f"SHOW TBLPROPERTIES {table}"), 256)}
             if props.get("write.parquet.compression-codec") != codec:
                 raise ValueError(f"Unexpected codec for {table}")
             stats = spark.sql(f"SELECT count(*) AS files, sum(record_count) AS records, "

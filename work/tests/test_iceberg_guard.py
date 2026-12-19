@@ -48,7 +48,7 @@ def check(root):
             write_frame(run, new, table, overwrite=F.col("business_month") == "2025-03")
             if other_files(spark, table, "business_month", "2025-03") != before:
                 raise RuntimeError("April files changed")
-            if sorted(map(tuple, spark.table(table).collect())) != [(2, "2025-04"), (3, "2025-03")]:
+            if sorted(map(tuple, spark.table(table).take(3))) != [(2, "2025-04"), (3, "2025-03")]:
                 raise RuntimeError("Wrong records after month replacement")
             run.finish()
         with pipeline_access("append", folder=root / "guard") as run:

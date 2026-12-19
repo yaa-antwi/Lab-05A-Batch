@@ -25,7 +25,6 @@ def main():
         if spark.catalog.tableExists(counts_table):
             counts = spark.table(counts_table)
 
-            print(f"ROWS: {counts.count()}")
             counts.printSchema()
             counts.show(100, truncate=False)
 
@@ -36,7 +35,7 @@ def main():
                 ).alias(f"null_{column}")
                 for column in counts.columns
             ]
-            counts.agg(*null_checks).show(truncate=False)
+            counts.agg(F.count("*").alias("total_rows"), *null_checks).show(truncate=False)
 
             print("\nTABLE DETAILS:")
             spark.sql(
@@ -62,9 +61,7 @@ def main():
             if column in events.columns
         ]
 
-        print(f"TOTAL ROWS: {events.count():,}")
-
-        expressions = []
+        expressions = [F.count("*").alias("total_rows")]
 
         for column in available:
             expressions.extend([
@@ -76,8 +73,12 @@ def main():
                 ).alias(f"populated_{column}"),
             ])
 
-        if expressions:
-            events.agg(*expressions).show(truncate=False)
+        if "year" in available and "month" in available:
+            expressions.append(F.count_if(
+                (F.col("year") != F.year("event_ts"))
+                | (F.col("month") != F.month("event_ts"))
+            ).alias("year_month_mismatches"))
+        events.agg(*expressions).show(truncate=False)
 
         print("\nSAMPLE VALUES:")
         events.select(
@@ -86,20 +87,6 @@ def main():
             "event_month",
             *available,
         ).show(20, truncate=False)
-
-        print("\n=== CLICKSTREAM YEAR/MONTH CONSISTENCY ===")
-
-        if "year" in available and "month" in available:
-            events.select(
-                F.count("*").alias("total_rows"),
-                F.count(
-                    F.when(
-                        (F.col("year") != F.year("event_ts"))
-                        | (F.col("month") != F.month("event_ts")),
-                        1,
-                    )
-                ).alias("year_month_mismatches"),
-            ).show(truncate=False)
 
     finally:
         stop_spark_session(spark)

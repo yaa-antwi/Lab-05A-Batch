@@ -31,7 +31,7 @@ def run(root):
             "event_id string, obsolete_field string, event_type string",
         )
         sample.writeTo(table).using("iceberg").create()
-        details = spark.sql(f"DESCRIBE TABLE EXTENDED {table}").collect()
+        details = spark.sql(f"DESCRIBE TABLE EXTENDED {table}").where("trim(col_name) = 'Location'").take(2)
         locations = [r.data_type for r in details if r.col_name.strip() == "Location"]
         if len(locations) != 1:
             raise RuntimeError("Cannot confirm the test table location")
@@ -45,7 +45,7 @@ def run(root):
         if spark.table(table).columns != ["event_id", "event_type"]:
             raise AssertionError("Unexpected columns after schema evolution")
         expected_rows = expected
-        actual = spark.table(table).orderBy("event_id").collect()
+        actual = spark.table(table).orderBy("event_id").take(4)
         if [tuple(row) for row in actual] != expected_rows:
             raise AssertionError(f"Unexpected read-back rows {actual}")
     finally:

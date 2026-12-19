@@ -78,19 +78,15 @@ def current_snapshot(spark, table):
 
     spark.catalog.refreshTable(table)
 
-    rows = (
+    row = (
         spark.table(f"{table}.refs")
         .where("name = 'main'")
-        .select("snapshot_id")
-        .collect()
+        .selectExpr("count(*) AS matches", "max(snapshot_id) AS sid")
+        .first()
     )
-
-    if len(rows) != 1 or rows[0][0] is None:
-        raise RuntimeError(
-            f"No unambiguous main snapshot on {table}"
-        )
-
-    return str(rows[0][0])
+    if row["matches"] != 1 or row["sid"] is None:
+        raise RuntimeError(f"No unambiguous main snapshot on {table}")
+    return str(row["sid"])
 
 
 def count_in_month(frame, column, month, table):
@@ -112,6 +108,27 @@ def count_in_month(frame, column, month, table):
         )
 
     return count
+
+
+class _FileInventory:
+    """Keep a fixed metadata snapshot in Spark for Job 05's len and equality checks."""
+
+    def __init__(self, frame):
+        from pyspark.storagelevel import StorageLevel
+
+        # Freeze the pre-write file list before any table changes. A lazy read
+        # of the current Iceberg metadata could otherwise see the newer files.
+        self.frame = frame.localCheckpoint(eager=False, storageLevel=StorageLevel.DISK_ONLY)
+        self.size = self.frame.count()
+
+    def __len__(self):
+        return self.size
+
+    def __eq__(self, other):
+        if not isinstance(other, _FileInventory):
+            return NotImplemented
+        # For equal-size multisets, containment in one direction proves equality.
+        return self.size == other.size and self.frame.exceptAll(other.frame).isEmpty()
 
 
 def other_files(spark, table, column, month):
@@ -143,10 +160,9 @@ def other_files(spark, table, column, month):
             "file_size_in_bytes",
             key.alias("month"),
         )
-        .collect()
     )
 
-    return frozenset(tuple(row) for row in rows)
+    return _FileInventory(rows)
 
 
 def write_frame(
@@ -239,23 +255,20 @@ def write_frame(
 
     # Detect unexpected intervening commits, including clients
     # that do not cooperate with the pipeline guard.
-    rows = (
+    row = (
         frame.sparkSession
         .table(f"{table}.snapshots")
         .where(f"snapshot_id = {int(after)}")
         .selectExpr(
-            "parent_id",
-            "summary['kk_run_id']",
+            "count(*) AS matches",
+            "max(parent_id) AS parent_snapshot",
+            "max(summary['kk_run_id']) AS owner_id",
         )
-        .collect()
+        .first()
     )
-
-    if len(rows) != 1:
-        raise RuntimeError(
-            f"Cannot verify snapshot {after} for {table}"
-        )
-
-    parent, owner = rows[0]
+    if row["matches"] != 1:
+        raise RuntimeError(f"Cannot verify snapshot {after} for {table}")
+    parent, owner = row["parent_snapshot"], row["owner_id"]
 
     parent = None if parent is None else str(parent)
 

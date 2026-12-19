@@ -6,6 +6,8 @@ from uuid import uuid4
 
 WORK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK))
+
+from common.spark_results import bounded_rows, compare_rows
 from pyspark import StorageLevel
 from pyspark.sql import functions as F, Window
 from common.iceberg_checks import current_snapshot, require_warehouse
@@ -26,7 +28,7 @@ def require(ok, message):
 def check_tags(spark, ids):
     for table, sid in ids.items():
         refs = spark.table(table + ".refs").where(
-            "name = 'module_5b_baseline' AND type = 'TAG'").select("snapshot_id").collect()
+            "name = 'module_5b_baseline' AND type = 'TAG'").select("snapshot_id").take(2)
         require(len(refs) == 1 and str(refs[0][0]) == sid, f"Baseline tag mismatch for {table}")
 
 
@@ -52,7 +54,8 @@ def compare(original, corrected, audit, report):
     require(not applied.where("reason IS NULL OR trim(reason) = '' OR correct_discount_ghs IS NULL").take(1),
             "Missing Finance reason or discount")
     targets = corrected.where("finance_corrected").select(*KEY, "discount_ghs", "finance_reason")
-    require(not applied.exceptAll(targets).take(1) and not targets.exceptAll(applied).take(1),
+    differences = compare_rows(applied, targets)
+    require(differences["missing"] == differences["additional"] == 0,
             "Applied discounts or reasons differ from corrected lines")
     print("APPLIED_REASON_AND_DISCOUNT_MATCH=PASS")
 
@@ -97,11 +100,11 @@ def compare(original, corrected, audit, report):
                 .groupBy("promo_code").agg(F.sum("net_before").alias("before_ghs"),
                     F.sum("net_after").alias("after_ghs"),
                     F.sum(F.col("finance_corrected").cast("long")).alias("applied_lines")))
-    rows = (windows.join(by_promo, "promo_code", "left")
+    rows = (bounded_rows(windows.join(by_promo, "promo_code", "left")
             .fillna(0, subset=["before_ghs", "after_ghs", "applied_lines"])
             .withColumn("delta_ghs", F.col("after_ghs") - F.col("before_ghs"))
-            .orderBy("promo_code").collect())
-    require(rows and all(r.after_ghs == r.promotion_net_revenue_ghs for r in rows),
+            .orderBy("promo_code"), 74))
+    require(len(rows) == 74 and all(r.after_ghs == r.promotion_net_revenue_ghs for r in rows),
             "Recomputed sales differ from the protected promotion report")
     print("PROMOTIONS_VERIFIED=", len(rows), "CHANGED=", sum(r.delta_ghs != 0 for r in rows))
     print("promo_code applied_lines before_ghs after_ghs delta_ghs")

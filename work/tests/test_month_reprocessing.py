@@ -7,6 +7,7 @@ import sys
 
 WORK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK))
+from common.spark_results import compare_rows
 from common.write_guard import pipeline_access
 from common.spark_session import build_spark_session, stop_spark_session
 from common.iceberg_checks import current_snapshot
@@ -45,7 +46,7 @@ def main():
             # Match this particular month to a completed monthly run. A change in
             # another month or a second full build is insufficient evidence.
             counts = spark.table("lake.curated.source_reconciliation_counts")
-            runs = counts.where(counts.business_month == args.month).select("run_id").distinct().collect()
+            runs = counts.where(counts.business_month == args.month).select("run_id").distinct().take(2)
             if len(runs) != 1 or runs[0][0] == args.full_run:
                 raise ValueError("Expected a new run for the requested month")
             applied = runs[0][0]
@@ -65,7 +66,7 @@ def main():
                     raise ValueError("Run this comparison immediately after the selected apply")
                 if name == "fact_clickstream_event" and snapshot == current:
                     raise ValueError("No monthly event write since the full build")
-                previous = spark.read.option("snapshot-id", snapshot).table(table)
+                previous = spark.read.option("versionAsOf", str(snapshot)).table(table)
                 actual = spark.table(table)
                 if month_field:
                     previous = previous.where(previous[month_field] == args.month)
@@ -76,7 +77,8 @@ def main():
                 if set(previous.columns) != set(actual.columns):
                     raise ValueError(f"Column mismatch in {name}")
                 actual = actual.select(*previous.columns)
-                if previous.exceptAll(actual).head(1) or actual.exceptAll(previous).head(1):
+                differences = compare_rows(previous, actual)
+                if differences["missing"] or differences["additional"]:
                     raise ValueError(f"Row mismatch in {name} for {args.month}")
                 print(f"MATCH table={table} full={snapshot} current={current}")
             print(f"MONTH_PARITY month={args.month} full_run={args.full_run} applied={applied} differences=0")

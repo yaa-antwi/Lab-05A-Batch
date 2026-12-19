@@ -18,6 +18,8 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from common.spark_results import bounded_rows
 from common.iceberg_checks import current_snapshot, require_warehouse
 from common.write_guard import pipeline_access
 
@@ -79,13 +81,13 @@ def load_candidate(report):
 
 def inspect(spark, table, target):
     spark.catalog.refreshTable(table)
-    rows = spark.sql(f"SELECT * FROM {table}.refs").collect()
+    rows = bounded_rows(spark.sql(f"SELECT * FROM {table}.refs"), 128)
     refs = {r["name"]: r.asDict() for r in rows}
     require(len(rows) == len(refs) and "main" in refs, f"Invalid refs on {table}")
     require(spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
                       f"WHERE snapshot_id = {target}").take(1),
             f"Missing candidate snapshot {target} on {table}")
-    props = {r[0]: r[1] for r in spark.sql(f"SHOW TBLPROPERTIES {table}").collect()}
+    props = {r[0]: r[1] for r in bounded_rows(spark.sql(f"SHOW TBLPROPERTIES {table}"), 256)}
     age = int(props.get(PROPERTY, MAX_AGE))
     ref = refs.get(TAG)
     if ref is not None:
@@ -117,7 +119,7 @@ def protect(spark, guard, report):
             if plan[table]["action"] == "CREATE":
                 with guard.writing(table):
                     spark.sql(f"ALTER TABLE {table} CREATE TAG {TAG} "
-                              f"AS OF VERSION {target}").collect()
+                              f"AS OF VERSION {target}")
                     report["created"].append(table)
                     check = inspect(spark, table, target)
                     require(check["tag"] and check["main"] == plan[table]["main"],

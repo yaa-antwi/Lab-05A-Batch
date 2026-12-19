@@ -129,6 +129,8 @@ def main():
         dataset="curated Iceberg tables",
     ) as logger:
 
+        from pyspark import StorageLevel
+        cached = []
         try:
             spark = build_spark_session(
                 "KloudKart-05A-Job07-GatewayTimestampDiagnostic"
@@ -187,6 +189,7 @@ def main():
                 )
             )
 
+            cached.append(purchase_by_order.persist(StorageLevel.DISK_ONLY))
             purchase_order_count = log_count(
                 purchase_by_order,
                 "orders_with_purchase_events",
@@ -224,6 +227,7 @@ def main():
                 )
             )
 
+            cached.append(corrected_orders.persist(StorageLevel.DISK_ONLY))
             corrected_order_count = log_count(
                 corrected_orders,
                 "corrected_orders_at_order_level",
@@ -296,6 +300,7 @@ def main():
                 )
             )
 
+            cached.append(matched_orders.persist(StorageLevel.DISK_ONLY))
             matched_order_count = log_count(
                 matched_orders,
                 "matched_orders",
@@ -375,6 +380,7 @@ def main():
                 )
             )
 
+            cached.append(gateway_candidates.persist(StorageLevel.DISK_ONLY))
             gateway_candidate_count = log_count(
                 gateway_candidates,
                 "gateway_candidate_orders",
@@ -467,6 +473,7 @@ def main():
                 )
             )
 
+            cached.append(attribution_comparison.persist(StorageLevel.DISK_ONLY))
             changed_attributions = attribution_comparison.filter(
                 F.col("promotion_attribution_changed")
             )
@@ -654,6 +661,8 @@ def main():
             raise
 
         finally:
+            for frame in reversed(cached):
+                frame.unpersist()
             if spark is not None:
                 stop_spark_session(spark)
 

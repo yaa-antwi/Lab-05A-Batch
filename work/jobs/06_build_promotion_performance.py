@@ -389,8 +389,12 @@ def build_promotion_performance(
     events,
     orders,
     logger,
+    cached=None,
 ):
     actual_windows, candidate_windows = promotion_windows(spark, promotions)
+
+    if cached is not None:
+        cached.append(candidate_windows.cache())
 
     candidate_counts = (
         candidate_windows
@@ -484,7 +488,7 @@ def build_promotion_performance(
 # Output validation and metadata
 # ---------------------------------------------------------------------
 
-def validate_output(result, promotions):
+def validate_output(result, promotions, promotion_count=None):
     if result.columns != OUTPUT_COLUMNS:
         raise ValueError(
             "Promotion performance output columns do not match "
@@ -492,7 +496,8 @@ def validate_output(result, promotions):
         )
 
     result_count = result.count()
-    promotion_count = promotions.count()
+    if promotion_count is None:
+        promotion_count = promotions.count()
 
     if result_count != promotion_count:
         raise ValueError(
@@ -708,6 +713,7 @@ def main():
                 events,
                 orders,
                 logger,
+                cached=cached,
             )
 
             # Persist the small final result so validation and writing
@@ -720,6 +726,7 @@ def main():
             performance_rows = validate_output(
                 performance,
                 promotions,
+                promotion_count=promotion_rows,
             )
 
             logger.info(

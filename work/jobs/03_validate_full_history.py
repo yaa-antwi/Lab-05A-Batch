@@ -16,7 +16,6 @@ sys.path.insert(0, str(WORK_DIR))
 from common.config import DATA_DIR
 from common.source_readers import read_all_sources
 from common.validation import (
-    count_nulls,
     duplicate_key_summary,
     validate_unique_keys,
 )
@@ -112,7 +111,7 @@ DUPLICATE_CHECKS = {
 }
 
 
-def check_required_values(dataframe, dataset_name, null_counts):
+def check_required_values(dataframe, dataset_name, null_counts, metrics):
     """Check null and blank values in mandatory columns."""
 
     failures = []
@@ -132,25 +131,9 @@ def check_required_values(dataframe, dataset_name, null_counts):
         ):
             blank_columns.append(column)
 
-    # Check all required string columns in one Spark action.
     if blank_columns:
-        blank_expressions = [
-            F.count(
-                F.when(
-                    F.col(column).isNotNull()
-                    & (F.trim(F.col(column)) == ""),
-                    1,
-                )
-            ).alias(column)
-            for column in blank_columns
-        ]
-
-        blank_counts = dataframe.agg(
-            *blank_expressions
-        ).first()
-
         for column in blank_columns:
-            blank_count = blank_counts[column] or 0
+            blank_count = metrics[f"blank_{column}"] or 0
 
             if blank_count:
                 failures.append(
@@ -235,6 +218,12 @@ def check_dataset_metrics(logger, datasets, failures):
         metrics = dataframe.agg(
             F.count("*").alias("rows"),
             F.countDistinct("source_file").alias("files"),
+            *(F.count_if(F.col(c).isNull()).alias(f"null_{c}")
+              for c in NULL_CHECKS[name]),
+            *(F.count_if(F.trim(F.col(c)) == "").alias(f"blank_{c}")
+              for c in REQUIRED_COLUMNS[name]
+              if dataframe.schema[c].dataType.simpleString() == "string"),
+
         ).first()
 
         row_count = metrics["rows"]
@@ -257,10 +246,7 @@ def check_dataset_metrics(logger, datasets, failures):
                 f"{name}: no source files were read"
             )
 
-        null_counts = count_nulls(
-            dataframe,
-            NULL_CHECKS[name],
-        )
+        null_counts = {c: metrics[f"null_{c}"] for c in NULL_CHECKS[name]}
 
         logger.info(
             "%s NULL_COUNTS=%s",
@@ -273,6 +259,7 @@ def check_dataset_metrics(logger, datasets, failures):
                 dataframe,
                 name,
                 null_counts,
+                metrics,
             )
         )
 

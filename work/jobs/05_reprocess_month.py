@@ -16,6 +16,7 @@ import importlib.util
 import json
 import os
 import sys
+import tempfile
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -30,6 +31,8 @@ MANIFEST_PATH = WORK_ROOT / "indexes" / (
 )
 
 sys.path.insert(0, str(WORK_ROOT))
+
+from common.spark_results import bounded_rows
 
 from pyspark.sql import functions as F
 from pyspark.storagelevel import StorageLevel
@@ -232,34 +235,34 @@ def build_manifest(spark, job04, logger):
                     F.col(timestamp_column).cast("timestamp")
                 ).alias("max_ts"),
             )
-            .collect()
         )
 
-        for row in grouped:
-            if not row["source_file"]:
-                continue
-
-            records.append({
-                "source_name": source_name,
-                "source_file": row["source_file"],
-                "local_path": source_path(row["source_file"]),
-                "row_count": int(row["row_count"]),
-                "min_ts": (
-                    row["min_ts"].isoformat(sep=" ")
-                    if row["min_ts"]
-                    else None
-                ),
-                "max_ts": (
-                    row["max_ts"].isoformat(sep=" ")
-                    if row["max_ts"]
-                    else None
-                ),
-            })
+        # Export only the per-file index. The local Spark lab shares this path.
+        MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+        before = len(records)
+        with tempfile.TemporaryDirectory(dir=MANIFEST_PATH.parent) as scratch:
+            parts = Path(scratch).resolve() / "summary"
+            (grouped.coalesce(8).write
+                .option("compression", "none")
+                .option("timestampFormat", "yyyy-MM-dd HH:mm:ss.SSSSSS")
+                .option("timeZone", "UTC")
+                .option("ignoreNullFields", "false")
+                .json(parts.as_uri()))
+            for part in sorted(parts.glob("part-*.json*")):
+                with part.open(encoding="utf-8") as handle:
+                    for line in handle:
+                        row = json.loads(line)
+                        if row["source_file"]:
+                            records.append({
+                                **row,
+                                "source_name": source_name,
+                                "local_path": source_path(row["source_file"]),
+                            })
 
         logger.info(
             "MANIFEST_SOURCE source=%s files=%s",
             source_name,
-            len(grouped),
+            len(records) - before,
         )
 
     if not records:
@@ -506,10 +509,12 @@ def log_month_reconciliation(
     totals = {
         row["source_name"]: row["total"]
         for row in (
-            reconciliation
-            .groupBy("source_name")
-            .agg(F.sum("row_count").alias("total"))
-            .collect()
+            bounded_rows(
+                reconciliation
+                .groupBy("source_name")
+                .agg(F.sum("row_count").alias("total")),
+                8,
+            )
         )
     }
 
@@ -910,7 +915,7 @@ def log_promotion_metric_changes(
     columns = sorted(old_frame.columns)
 
     def by_code(frame):
-        rows = frame.select(*columns).collect()
+        rows = bounded_rows(frame.select(*columns), 74)
         result = {r["promo_code"]: r.asDict() for r in rows}
         if len(result) != len(rows) or None in result:
             raise ValueError("Duplicate or missing promotion codes")
@@ -1155,6 +1160,7 @@ def main():
                 current_orders = job04.build_current_orders(
                     order_history,
                     logger,
+                    cached=cached,
                 )
 
                 finance = job04.prepare_finance(

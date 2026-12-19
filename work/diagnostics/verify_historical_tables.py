@@ -38,6 +38,8 @@ from pathlib import Path
 WORK_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK_ROOT))
 
+from common.spark_results import bounded_rows
+
 
 from pyspark.sql import functions as F
 
@@ -269,8 +271,7 @@ def snapshot_details(spark, table, snapshot_id):
         spark.table(f"{table}.snapshots")
         .filter(
             F.col("snapshot_id") == snapshot_id
-        )
-        .collect()
+        ).take(2)
     )
 
     if len(rows) != 1:
@@ -390,9 +391,9 @@ def verify_table(
     description = [
         row.asDict(recursive=True)
 
-        for row in spark.sql(
+        for row in bounded_rows(spark.sql(
             f"DESCRIBE TABLE EXTENDED {table}"
-        ).collect()
+        ), 256)
     ]
 
     return {
@@ -426,9 +427,11 @@ def verify_finance(spark, snapshots):
         row["application_status"]: row["count"]
 
         for row in (
-            df.groupBy("application_status")
-            .count()
-            .collect()
+            bounded_rows(
+                df.groupBy("application_status")
+                .count(),
+                3,
+            )
         )
     }
 
@@ -505,11 +508,13 @@ def verify_reconciliation(spark, snapshots):
         row["source_name"]: row["total"]
 
         for row in (
-            df.groupBy("source_name")
-            .agg(
-                F.sum(count_column).alias("total")
+            bounded_rows(
+                df.groupBy("source_name")
+                .agg(
+                    F.sum(count_column).alias("total")
+                ),
+                8,
             )
-            .collect()
         )
     }
 

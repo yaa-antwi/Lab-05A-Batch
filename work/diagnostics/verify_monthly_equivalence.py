@@ -11,6 +11,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from common.spark_results import compare_rows
 
 from common.spark_session import (
     build_spark_session,
@@ -164,8 +165,7 @@ def verify_references(spark, old, new):
             str(row["snapshot_id"])
             for row in (
                 spark.table(table + ".snapshots")
-                .select("snapshot_id")
-                .collect()
+                .select("snapshot_id").where(F.col("snapshot_id").isin(int(old[table]), int(new[table]))).take(2)
             )
         }
 
@@ -183,7 +183,7 @@ def verify_references(spark, old, new):
             row["name"]: row.asDict()
             for row in spark.table(
                 table + ".refs"
-            ).collect()
+            ).where(F.col("name") == TAG).take(2)
         }
 
         tag = refs.get(TAG, {})
@@ -287,11 +287,9 @@ def compare_month(
         f"Business data types changed: {table}",
     )
 
-    old_count = old.count()
-    new_count = new.count()
-
-    missing = old.exceptAll(new).count()
-    additional = new.exceptAll(old).count()
+    counts = compare_rows(old, new)
+    old_count, new_count = counts["before"], counts["after"]
+    missing, additional = counts["missing"], counts["additional"]
 
     passed = (
         old_count == new_count

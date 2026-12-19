@@ -173,7 +173,7 @@ class Checks(unittest.TestCase):
             writer.option.return_value = writer
             writer.overwrite.side_effect = lambda _: heads.update(orders="101")
             rows = frame.sparkSession.table.return_value.where.return_value.selectExpr.return_value
-            rows.collect.return_value = [(100, owner)]
+            rows.first.return_value = {"matches": 1, "parent_snapshot": 100, "owner_id": owner}
             if owner == "yaa":
                 with self.assertRaisesRegex(RuntimeError, "Unexpected snapshot"), pipeline_access(
                     "ama", folder=folder
@@ -204,12 +204,12 @@ class Checks(unittest.TestCase):
         spark.catalog.tableExists.return_value = False
         self.assertIsNone(current_snapshot(spark, "orders"))
         spark.catalog.tableExists.return_value = True
-        rows = spark.table.return_value.where.return_value.select.return_value
-        rows.collect.return_value = [(123,)]
+        rows = spark.table.return_value.where.return_value.selectExpr.return_value
+        rows.first.return_value = {"matches": 1, "sid": 123}
         self.assertEqual(current_snapshot(spark, "orders"), "123")
         spark.table.assert_called_once_with("orders.refs")
         spark.table.return_value.where.assert_called_once_with("name = 'main'")
-        rows.collect.return_value = []
+        rows.first.return_value = {"matches": 0, "sid": None}
         with self.assertRaises(RuntimeError):
             current_snapshot(spark, "orders")
 

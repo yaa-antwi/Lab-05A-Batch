@@ -16,6 +16,8 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from common.spark_results import bounded_rows, compare_rows
+
 from common.spark_session import (
     build_spark_session,
     stop_spark_session,
@@ -246,8 +248,7 @@ def check_tags(spark, expected):
 
         rows = (
             spark.table(table + ".refs")
-            .where(F.col("name") == TAG)
-            .collect()
+            .where(F.col("name") == TAG).take(2)
         )
 
         require(
@@ -298,12 +299,14 @@ def table_head(spark, table):
 def category_counts(frame):
 
     rows = (
-        frame.groupBy(
-            "event_month",
-            "category",
+        bounded_rows(
+            frame.groupBy(
+                "event_month",
+                "category",
+            )
+            .count(),
+            128,
         )
-        .count()
-        .collect()
     )
 
     return {
@@ -317,19 +320,13 @@ def category_counts(frame):
 
 def assert_same_rows(actual, expected, label):
 
-    actual = actual.select(*expected.columns)
-
+    differences = compare_rows(expected, actual.select(*expected.columns))
     require(
-        actual.exceptAll(expected)
-        .limit(1)
-        .count() == 0,
+        differences["additional"] == 0,
         f"{label}: unexpected or changed records",
     )
-
     require(
-        expected.exceptAll(actual)
-        .limit(1)
-        .count() == 0,
+        differences["missing"] == 0,
         f"{label}: missing records",
     )
 
@@ -401,9 +398,9 @@ def table_properties(spark, table):
 
     return {
         row["key"]: row["value"]
-        for row in spark.sql(
+        for row in bounded_rows(spark.sql(
             f"SHOW TBLPROPERTIES {table}"
-        ).collect()
+        ), 256)
     }
 
 
@@ -577,36 +574,37 @@ def execute_query(
 
         rows = (
 
-            spark.table(table)
+            bounded_rows(
+                spark.table(table)
 
-            .where(predicate)
+                .where(predicate)
 
-            .groupBy(
-                "event_date",
-                "category",
+                .groupBy(
+                    "event_date",
+                    "category",
+                )
+
+                .agg(
+
+                    F.count_if(
+                        F.col("event_type") == "page_view"
+                    ).alias("views"),
+
+                    F.count_if(
+                        F.col("event_type") == "cart_add"
+                    ).alias("cart_adds"),
+
+                    F.count_if(
+                        F.col("event_type") == "purchase"
+                    ).alias("purchases"),
+                )
+
+                .orderBy(
+                    "event_date",
+                    "category",
+                ),
+                2048,
             )
-
-            .agg(
-
-                F.count_if(
-                    F.col("event_type") == "page_view"
-                ).alias("views"),
-
-                F.count_if(
-                    F.col("event_type") == "cart_add"
-                ).alias("cart_adds"),
-
-                F.count_if(
-                    F.col("event_type") == "purchase"
-                ).alias("purchases"),
-            )
-
-            .orderBy(
-                "event_date",
-                "category",
-            )
-
-            .collect()
         )
 
         elapsed = perf_counter() - start

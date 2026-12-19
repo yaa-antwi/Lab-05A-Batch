@@ -10,6 +10,8 @@ from pathlib import Path
 WORK_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK_ROOT))
 
+from common.spark_results import bounded_rows
+
 from common.spark_session import (
     build_spark_session,
     stop_spark_session,
@@ -64,13 +66,13 @@ def inspect_metadata_table(spark, table, metadata_name, order_column=None):
 
         query += " LIMIT 10"
 
-        rows = spark.sql(query).toJSON().collect()
+        rows = spark.sql(query).take(10)
 
         if not rows:
             logger.info("No rows returned.")
 
         for row in rows:
-            logger.info("%s", row)
+            logger.info("%s", row.asDict(recursive=True))
 
     except Exception as error:
         logger.warning(
@@ -104,7 +106,7 @@ def inspect_table(spark, table_name):
         f"DESCRIBE TABLE EXTENDED {table}"
     )
 
-    for row in description.collect():
+    for row in bounded_rows(description, 256):
         logger.info("%s", row.asDict(recursive=True))
 
     inspect_metadata_table(

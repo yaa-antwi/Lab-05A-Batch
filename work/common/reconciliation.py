@@ -10,27 +10,16 @@ def count_outcomes(df, outcome_column):
             f"Outcome column not found: {outcome_column}"
         )
 
-    rows = df.groupBy(outcome_column).count().collect()
-    counts = {
-        row[outcome_column]: row["count"]
-        for row in rows
-    }
+    from pyspark.sql import functions as F
 
-    unexpected = [
-        value for value in counts
-        if value not in OUTCOMES
-    ]
-
-    if unexpected:
-        raise ValueError(
-            f"Unexpected processing outcomes: "
-            f"{sorted(str(value) for value in unexpected)}"
-        )
-
-    return {
-        name: counts.get(name, 0)
-        for name in OUTCOMES
-    }
+    value = F.col(outcome_column)
+    row = df.agg(
+        *(F.count_if(value == name).alias(name) for name in OUTCOMES),
+        F.count_if(value.isNull() | ~value.isin(*OUTCOMES)).alias("invalid"),
+    ).first()
+    if row["invalid"]:
+        raise ValueError(f"Unexpected processing outcomes: {row['invalid']} rows")
+    return {name: row[name] for name in OUTCOMES}
 
 
 def reconcile_outcome_counts(input_count, outcome_counts, dataset_name):
@@ -94,8 +83,11 @@ def reconcile_loaded_data(expected_df, loaded_df, columns, dataset_name):
             f"{dataset_name} schemas differ after loading."
         )
 
-    missing_rows = expected.exceptAll(loaded).count()
-    unexpected_rows = loaded.exceptAll(expected).count()
+    from common.spark_results import compare_rows
+
+    differences = compare_rows(expected, loaded)
+    missing_rows = differences["missing"]
+    unexpected_rows = differences["additional"]
 
     if missing_rows or unexpected_rows:
         raise ValueError(
