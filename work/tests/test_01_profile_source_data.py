@@ -1,78 +1,77 @@
-"""Smoke checks for jobs/01_profile_source_data.py on a tiny, known dataset.
-
-Run: python work/tests/test_01_profile_source_data.py
-"""
-import contextlib
+"""Exercise Job 01 with temporary exports and logs inside the Spark container."""
 import importlib.util
 import io
 import sys
-import tempfile
+import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-WORK_FOLDER = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(WORK_FOLDER))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+WORK = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(WORK))
+sys.path.insert(0, str(WORK / "tests"))
 
+from common.export_contract import SchemaContractError
 from data_factory import write_tiny_dataset
 
-spec = importlib.util.spec_from_file_location("profile_job", WORK_FOLDER / "jobs/01_profile_source_data.py")
-profile_job = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(profile_job)
+JOB = WORK / "jobs" / "01_profile_source_data.py"
+spec = importlib.util.spec_from_file_location("profile_job", JOB)
+job = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(job)
 
 
-def run_and_capture(data_folder, log_folder, only_sections=None):
-    printed = io.StringIO()
-    with contextlib.redirect_stdout(printed):
-        profile_job.run_profile(str(data_folder), log_folder=str(log_folder), spark_master="local[1]",
-                                only_sections=only_sections)
-    return printed.getvalue()
+class ProfileTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.data = Path(temp.name) / "data"
+        self.logs = Path(temp.name) / "logs"
 
+    def run_job(self):
+        output = io.StringIO()
+        with patch.object(job.config, "LOG_DIR", self.logs), \
+                patch.object(sys, "argv", [str(JOB), str(self.data)]), \
+                redirect_stdout(output):
+            job.main()
+        return output.getvalue()
 
-def test_all_sections_run_and_known_counts_appear():
-    with tempfile.TemporaryDirectory() as folder:
-        data_folder, log_folder = Path(folder) / "data", Path(folder) / "logs"
-        write_tiny_dataset(data_folder)
-        output = run_and_capture(data_folder, log_folder)
-        for section_number in range(1, 11):
-            assert f"## {section_number}. " in output, f"section {section_number} missing"
-        assert "| clickstream_legacy | 3 | 1 |" in output
-        assert "| orders_platform | 3 | 1 |" in output
-        assert "| 6 | 1 | 5 |" in output, "6 events sharing one event_id should show 5 surplus rows"
-        (log_file,) = list(log_folder.glob("*.log"))
-        text = log_file.read_text()
-        assert "STATUS=SUCCESS" in text and "RUN_ID=" in text and "SECTION profile_inventory" in text
+    def check_status(self, status):
+        logs = list(self.logs.glob("*.log"))
+        self.assertEqual(len(logs), 1)
+        text = logs[0].read_text(encoding="utf-8")
+        self.assertIn("RUN_ID=", text)
+        self.assertEqual(text.count("STATUS="), 1)
+        self.assertIn(f"STATUS={status}", text.splitlines()[-1])
+        return text
 
+    def test_profile_all_sources(self):
+        write_tiny_dataset(self.data)
+        output = self.run_job()
+        counts = {
+            "legacy_clickstream": 3, "platform_clickstream": 3,
+            "legacy_orders": 3, "platform_orders": 3,
+            "products": 3, "promotions": 1, "finance_corrections": 2,
+        }
+        for source, count in counts.items():
+            self.assertIn(f"## {source}: inventory\n- Total rows: {count}\n", output)
+        self.assertIn("## Cross-source relationships", output)
+        self.assertIn("JOB 01 PROFILING STEPS COMPLETED", self.check_status("SUCCESS"))
 
-def test_a_changed_csv_header_stops_the_run_and_is_logged():
-    with tempfile.TemporaryDirectory() as folder:
-        data_folder, log_folder = Path(folder) / "data", Path(folder) / "logs"
-        write_tiny_dataset(data_folder)
-        corrections_file = data_folder / "corrections/finance_corrections.csv"
-        corrections_file.write_text(corrections_file.read_text().replace("correct_discount_ghs", "corrected_discount"))
-        try:
-            run_and_capture(data_folder, log_folder, only_sections=["profile_inventory"])
-        except Exception:
-            pass
-        else:
-            raise AssertionError("a changed CSV header was accepted")
-        (log_file,) = list(log_folder.glob("*.log"))
-        assert "STATUS=FAILED" in log_file.read_text()
+    def test_changed_finance_header(self):
+        write_tiny_dataset(self.data)
+        csv = self.data / "corrections" / "finance_corrections.csv"
+        csv.write_text(csv.read_text(encoding="utf-8").replace(
+            "correct_discount_ghs", "corrected_discount", 1), encoding="utf-8")
+        with self.assertRaisesRegex(SchemaContractError, "corrected_discount"):
+            self.run_job()
+        self.assertIn("corrected_discount", self.check_status("FAILED"))
 
-
-def test_bad_input_is_refused_before_any_work():
-    with tempfile.TemporaryDirectory() as folder:
-        for arguments in [dict(data_folder=Path(folder) / "does_not_exist"),
-                          dict(data_folder=folder, only_sections=["no_such_section"])]:
-            try:
-                run_and_capture(arguments.pop("data_folder"), Path(folder) / "logs", **arguments)
-            except SystemExit:
-                pass
-            else:
-                raise AssertionError(f"{arguments} was not refused")
+    def test_missing_data_root(self):
+        with self.assertRaisesRegex(SchemaContractError, "No files found"):
+            self.run_job()
+        self.assertIn("No files found", self.check_status("FAILED"))
 
 
 if __name__ == "__main__":
-    for check in (test_all_sections_run_and_known_counts_appear, test_a_changed_csv_header_stops_the_run_and_is_logged,
-                  test_bad_input_is_refused_before_any_work):
-        check()
-        print(f"PASS {check.__name__}")
+    unittest.main(verbosity=2)
