@@ -7,9 +7,15 @@
 __pycache__/
 *.tmp
 
-# Source data
+# Testing
+.pytest_cache/
+# Data files
 *.csv
 *.parquet
+*.xlsx
+
+# Jupyter
+.ipynb_checkpoints/
 
 # Generated processing files
 /work/backups/
