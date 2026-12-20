@@ -29,6 +29,8 @@ Keep these limits unchanged when reproducing measurements.
 | Reprocess a business month | Follow Step 6 |
 | Prepare a new Module 5B handover | Follow Step 8 |
 | Verify Finance corrections through time travel | Follow Step 9 |
+| Demonstrate schema and partition evolution | Follow Step 10 |
+| Inspect maintenance operations | Follow Step 11 |
 
 **Existing Module 5B baseline:** Preserve the historical warehouse, generated exports and protected references. Use the trial warehouse for additional rebuild measurements.
 
@@ -164,9 +166,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-The verification compares the recalculated results against the existing promotion-performance table.
-
-The expected historical result contains 74 promotions.
+The historical verification evaluated 6,147 comparable periods and matched all 74 published promotion results with zero differences.
 
 The [promotion methodology](work/docs/promotion_methodology_comparison.md) explains the comparison periods, business timestamps, order versions, cancellation rules and differences from the original analyst report.
 
@@ -219,7 +219,9 @@ The replacement uses the business month derived from the underlying records.
 
 The job checks the affected datasets and verifies the published results.
 
-For an authorised historical replacement, use `--live` consistently when preparing the manifest, previewing and applying the month. Review the [recovery runbook](work/docs/runbooks/recovery.md) before changing the historical warehouse.
+For an authorised historical replacement, use `--live` consistently when preparing the manifest, previewing and applying the month.
+
+Review the [recovery runbook](work/docs/runbooks/recovery.md) before changing the historical warehouse.
 
 ### Verify historical monthly equivalence
 
@@ -239,7 +241,9 @@ if ($LASTEXITCODE -ne 0) {
 
 Supply the filename without its directory.
 
-The historical validation covered March 2025, August 2026 and November 2024. All 18 comparisons passed with zero missing or additional business records.
+The historical validation covered March 2025, August 2026 and November 2024.
+
+All 18 comparisons passed with zero missing or additional business records.
 
 ## 7. Inspect the results
 
@@ -270,6 +274,21 @@ GROUP BY application_status
 ORDER BY application_status;
 ```
 
+### Review corrected order lines
+
+```sql
+SELECT
+    order_id,
+    line_no,
+    discount_ghs,
+    net_revenue_ghs,
+    finance_reason
+FROM lake.curated.fact_order_line_corrected
+WHERE finance_corrected = TRUE
+ORDER BY order_id, line_no
+LIMIT 20;
+```
+
 ### Review source reconciliation
 
 ```sql
@@ -293,7 +312,7 @@ The verified `cohort_1` historical build produced the following results.
 | `source_exceptions` | 430,078 |
 | `fact_promotion_performance` | 74 |
 
-The nine tables contain overlapping populations. Their row counts serve different reporting and verification purposes.
+The nine tables contain overlapping populations. Their individual row counts serve different reporting and verification purposes.
 
 ### Promotion decision scorecard
 
@@ -303,7 +322,7 @@ Open the [promotion decision scorecard](work/docs/promotion_scorecard.html) loca
 Start-Process .\work\docs\promotion_scorecard.html
 ```
 
-The scorecard supports promotion searches, category filtering, ranking by sales increase and comparison against ordinary trading periods.
+The scorecard supports promotion searches, category filtering, rankings by sales increase and comparison against ordinary trading periods.
 
 It works offline.
 
@@ -399,7 +418,7 @@ Keep the local baseline and its corresponding Iceberg warehouse together. Never 
 
 ## 9. Verify Finance corrections through time travel
 
-Job 19 compares the protected original and corrected order-line versions and recalculates the financial effect of the corrections.
+Job 19 compares the protected original and corrected order-line versions and recalculates the financial effect of Finance's instructions.
 
 The comparison requires:
 
@@ -419,7 +438,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-Job 19 reads the protected snapshots using Iceberg's `versionAsOf` option.
+Job 19 reads protected Iceberg snapshots using `versionAsOf`.
 
 It compares four tables:
 
@@ -432,19 +451,21 @@ The verification selects the latest original order-line versions, matches the co
 
 It recalculates promotion sales using the same business timestamps, categories, promotion windows and cancellation rules.
 
-### Expected Finance reconciliation
+### Verified Finance reconciliation
 
-| Outcome | Expected records |
+| Outcome | Records |
 |---|---:|
 | Instructions received | 1,891 |
 | Applied | 1,884 |
 | Duplicate | 2 |
 | Unmatched | 5 |
 | Current order lines compared | 5,089,479 |
+| Non-cancelled order lines | 4,817,137 |
 | Promotions verified | 74 |
 | Promotions with changed sales | 1 |
+| Corrected lines contributing to FS2603A | 1,768 |
 
-### Expected financial comparison
+### Verified financial comparison
 
 | Measure | Before (GHS) | After (GHS) | Change (GHS) |
 |---|---:|---:|---:|
@@ -452,20 +473,34 @@ It recalculates promotion sales using the same business timestamps, categories, 
 | Non-cancelled historical sales | 6,008,362,151.75 | 6,008,025,112.19 | −337,039.56 |
 | Promotion FS2603A | 2,731,858.69 | 2,394,819.13 | −337,039.56 |
 
+Finance's corrections reduced reported sales for FS2603A by 12.34%.
+
 The difference between the adjustment across all corrected lines and the reported sales adjustment arises from excluding cancelled lines.
 
-Check for the following successful validation messages.
+The completed historical comparison returned:
 
 ```text
 APPLIED_REASON_AND_DISCOUNT_MATCH=PASS
+MATCHED_CURRENT_LINES= 5089479
+PROMOTIONS_VERIFIED= 74 CHANGED= 1
 TAGS_AND_MAIN_STABLE=PASS STATUS=SUCCESS
 ```
 
-Job 19 performs a read-only historical comparison. It does not replace curated records, create new table snapshots or change the protected tags.
+Job 19 performs a read-only comparison. The historical tags and current snapshots checked during execution remained unchanged.
 
-## 10. Inspect Iceberg operations
+## 10. Demonstrate Iceberg table evolution
 
-### Inspect historical table metadata
+Job 13 supports three execution modes.
+
+| Mode | Purpose |
+|---|---|
+| `--inspect` | Inspect existing historical schemas, partitions and Finance coverage |
+| `--experiment` | Demonstrate schema and partition evolution |
+| `--finance-evolution` | Demonstrate adding and populating Finance correction reasons |
+
+The experiments use separate Iceberg tables populated from protected historical data.
+
+### Inspect existing historical tables
 
 ```powershell
 docker compose exec spark spark-submit `
@@ -479,7 +514,7 @@ if ($LASTEXITCODE -ne 0) {
 
 This checks the historical schemas, partition specifications, Finance correction coverage and protected references.
 
-### Run the isolated evolution experiment
+### Demonstrate partition evolution
 
 ```powershell
 docker compose exec spark spark-submit `
@@ -487,13 +522,79 @@ docker compose exec spark spark-submit `
     --experiment
 
 if ($LASTEXITCODE -ne 0) {
-    throw 'Table evolution experiment failed'
+    throw 'Partition evolution experiment failed'
 }
 ```
 
-The experiment demonstrates schema evolution, partition evolution, mixed partition specifications, monthly isolation and historical snapshot accessibility using a separate experimental table.
+The experiment adds a column and category partition field to an existing experimental table containing July to September 2026 shopper activity.
+
+It evaluates the original monthly layout, metadata-only evolution and physical reorganisation.
+
+The completed experiment produced the following results.
+
+| Verification | Result |
+|---|---|
+| Initial records | 16,351,581 |
+| Final records | 16,351,581 |
+| Initial active files | 3 |
+| Final active files | 15 |
+| Mixed partition specifications | Passed |
+| Monthly isolation | Passed |
+| Removal of absent categories | Passed |
+| Empty-month replacement | Passed |
+| Historical snapshot accessibility | Passed |
+| Final row comparison | Passed |
 
 The historical curated tables retain their business-month partitioning.
+
+### Demonstrate Finance schema evolution
+
+```powershell
+docker compose exec spark spark-submit `
+    "$jobs/13_evolve_curated_tables.py" `
+    --finance-evolution
+
+if ($LASTEXITCODE -ne 0) {
+    throw 'Finance schema evolution failed'
+}
+```
+
+The historical corrected order table already contains Finance reasons.
+
+This experiment reproduces the changed requirement using an isolated copy of all corrected order lines without the `finance_reason` column.
+
+It adds the column to the existing experimental table and uses `MERGE INTO` to populate the applicable reasons without recalculating discounts.
+
+The completed experiment produced the following results.
+
+| Measurement | Result |
+|---|---:|
+| Order lines | 5,089,479 |
+| Corrected lines | 1,884 |
+| Initial active files | 24 |
+| Schema addition | 0.077 seconds |
+| Data files changed during schema addition | 0 |
+| Reason backfill | 2.924 seconds |
+| Existing files retained | 23 |
+| Files replaced | 1 |
+| Missing, blank or unexpected reasons | 0 |
+| Financial change | GHS 0.00 |
+
+Adding the column preserved the existing data snapshot. The subsequent merge replaced one file and retained the remaining 23.
+
+All resulting rows matched the protected corrected order table.
+
+Both evolution experiments verified the following historical protection checks.
+
+```text
+TAGS_VERIFIED=9
+LIVE_SNAPSHOTS_STABLE=TRUE
+LIVE_METADATA_STABLE=TRUE
+```
+
+The experiments preserved the historical tables required by Module 5B.
+
+## 11. Inspect Iceberg maintenance
 
 ### Preview historical maintenance
 
@@ -508,7 +609,9 @@ if ($LASTEXITCODE -ne 0) {
 
 The default maintenance operation produces a preview.
 
-Review the affected tables, snapshot references and candidate files before applying maintenance. Follow the recovery runbook when handling an interrupted publication or abandoned files.
+Review the affected tables, snapshot references and candidate files before applying maintenance.
+
+Follow the [recovery runbook](work/docs/runbooks/recovery.md) when handling an interrupted publication or abandoned files.
 
 ### Demonstrate maintenance in isolation
 
@@ -521,9 +624,20 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-This demonstration uses disposable experimental tables to examine snapshot expiry and orphan cleanup.
+This demonstration uses a disposable experimental table to examine snapshot expiry and orphan cleanup.
 
-## 11. Performance summary
+### Review measured layout improvements
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Promotion report files | 63 | 1 |
+| Median promotion query | 0.431s | 0.106s |
+| Median promotion query input | 420,168 bytes | 6,460 bytes |
+| Experimental compression storage | 362.772 MiB | 260.140 MiB |
+
+The [runtime report](work/docs/runtime_report.md) explains how to reproduce the compression, partitioning and retained-layout comparisons.
+
+## 12. Performance summary
 
 The historical measurements used the supplied container limits.
 
@@ -545,7 +659,7 @@ Local Spark completed the analyst report at current and triple volume.
 
 See the [runtime report](work/docs/runtime_report.md) for measurement boundaries, reproduction commands, Spark UI observations, tuning comparisons and file-layout experiments.
 
-## 12. Recovery and troubleshooting
+## 13. Recovery and troubleshooting
 
 If a pipeline operation fails:
 
@@ -559,7 +673,7 @@ Use the [recovery runbook](work/docs/runbooks/recovery.md) before retrying a fai
 
 Preserve historical exports, protected snapshots and recovery information until the incident has been resolved.
 
-## 13. Stop the environment
+## 14. Stop the environment
 
 ```powershell
 docker compose --profile history stop

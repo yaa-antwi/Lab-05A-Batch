@@ -10,8 +10,9 @@ Kloud Kart requires two years of historical shopper activity and orders to be pr
 | Single business-month replacement | Under 3 minutes |
 | Monthly correctness | Other months remain unchanged |
 | Promotion reporting | Support current and triple data volume |
+| Historical evolution | Accommodate changed reporting requirements without rebuilding the complete history |
 
-The fastest measured optimised rebuild completed in 18 minutes 13.470 seconds. A subsequent trial completed in 21 minutes 3.861 seconds. The rebuild target was achievable, although the measured runs did not consistently meet it.
+The fastest measured optimised rebuild completed in 18 minutes 13.470 seconds. A subsequent trial completed in 21 minutes 3.861 seconds. The target was achievable, although completion times varied.
 
 All three measured monthly replacements completed within three minutes. All 18 monthly equivalence comparisons passed.
 
@@ -40,29 +41,31 @@ The starting Spark configuration used 200 shuffle partitions, Adaptive Query Exe
 | Workload | Start | End |
 |---|---|---|
 | Pandas report | Analyst process launch | Completion or termination |
-| Spark analyst workload | Start of source reading | Report written |
+| Spark analyst workload | Source reading begins | Report written |
 | Spark total elapsed time | Benchmark initialisation | Spark session shutdown |
 | Full rebuild | Pipeline runner start | Submitted application exits |
-| Monthly replacement | Monthly job entry | Terminal status after publication and verification |
+| Monthly replacement | Monthly job entry | Terminal status following publication and verification |
 | Layout queries | Query execution begins | Aggregate results returned |
 | Compression write | Experimental table write begins | Write completes |
+| Finance schema addition | Column addition begins | Schema alteration completes |
+| Finance reason backfill | MERGE execution begins | MERGE completes |
 | Maintenance | Maintenance operation begins | Operation completes |
 
 The full rebuild includes startup, source reading, transformations, reconciliation, Iceberg publication, read-back validation and shutdown.
 
-Monthly timings cover applied replacements. The source-file manifest took 86.9 seconds to prepare separately.
+Monthly measurements cover applied replacements. Preparing the source-file manifest took 86.9 seconds separately.
 
-I recorded peak container memory and checked the out-of-memory termination status during the Pandas benchmarks.
+I recorded peak container memory and checked out-of-memory termination during the Pandas benchmarks.
 
-For layout measurements, I recorded active data-file sizes separately from Spark query input bytes. The retained-layout diagnostic associated each measured query with newly completed Spark stages and excluded skipped or previously completed stages.
+For layout comparisons, I measured active data-file sizes separately from query input bytes. The retained-layout diagnostic associated each measured query with newly completed Spark stages and excluded skipped or previously completed stages.
 
 ### Intermediate data persistence
 
-The full rebuild persists intermediate datasets that are reused during validation and publication.
+The full rebuild persists intermediate datasets that are reused during processing.
 
 | Dataset | Storage level | Purpose |
 |---|---|---|
-| Normalised clickstream | DISK_ONLY | Limit memory pressure during repeated processing |
+| Normalised clickstream | DISK_ONLY | Limit memory pressure across more than 107 million events |
 | Order history | MEMORY_AND_DISK | Reuse order versions |
 | Current and corrected orders | MEMORY_AND_DISK | Support Finance and promotion calculations |
 | Finance correction audit | MEMORY_AND_DISK | Reuse correction outcomes |
@@ -83,11 +86,11 @@ Jobs 04 and 05 manage persisted DataFrames through the following lifecycle.
 5. Release tracked DataFrames using `unpersist(blocking=True)`.
 6. Stop the Spark session.
 
-Cleanup runs inside `finally` blocks after successful execution or handled failures.
+Cleanup runs inside `finally` blocks following successful execution and handled failures.
 
-Using `blocking=True` makes Spark wait for the persisted blocks to be removed before continuing. This helps control resource consumption within the 6 GiB container limit.
+Using `blocking=True` makes Spark wait for persisted blocks to be removed before continuing. This helps control resource consumption within the 6 GiB container limit.
 
-The timed layout comparisons use separate query executions to measure the retained file layouts.
+The layout comparisons use separate query executions to measure the retained file layouts.
 
 ### Runs, warm or cold, and which figure is reported
 
@@ -102,18 +105,19 @@ The timed layout comparisons use separate query executions to measure the retain
 | Partition layout queries | 1 warm-up and 3 measured | Median |
 | Compression read queries | 1 warm-up and 3 measured | Median and worst |
 | Compaction read queries | 1 warm-up and 3 measured | Median and worst |
+| Finance schema evolution | 1 | Individual operation durations |
 
 The warm rebuild reused an existing trial warehouse. I did not clear the operating system's filesystem cache between executions.
 
 The retained compression and compaction comparisons alternated execution order.
 
-The samples were too small to estimate p95 reliably. A dash indicates that no reliable percentile is reported.
+The available samples were too small to establish reliable p95 estimates. A dash indicates that no reliable percentile is reported.
 
 ### How to reproduce
 
 Run the following commands from the project root using PowerShell and Docker.
 
-Configure `.env` with the assigned cohort and retain the supplied container resource limits.
+Configure `.env` with the assigned cohort and retain the supplied resource limits.
 
 ```powershell
 docker compose up -d spark
@@ -151,9 +155,9 @@ if ($LASTEXITCODE -ne 0) {
 
 Record the runner's `ELAPSED` and `RESULT` values.
 
-The runner invokes `spark-submit` internally and checks the assigned container limits. Omitting `--live` keeps these rebuilds in the separate trial warehouse.
+The runner invokes `spark-submit` internally and checks the assigned container limits. Omitting `--live` keeps these measurements in the separate trial warehouse.
 
-A successful application can still exceed its runtime target. Check the reported result as well as the exit code.
+A successful application can still exceed its runtime target.
 
 #### Monthly replacement
 
@@ -168,7 +172,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-Preview and apply the selected months.
+Preview and apply each selected month.
 
 ```powershell
 foreach ($month in '2025-03','2026-08','2024-11') {
@@ -189,15 +193,13 @@ foreach ($month in '2025-03','2026-08','2024-11') {
 }
 ```
 
-Record the monthly job's terminal `DURATION_SECONDS` to reproduce the measurement boundary used in this report. Record the runner's elapsed time separately.
+Record the terminal `DURATION_SECONDS` value to reproduce the monthly measurement boundary used in this report. Record the runner's elapsed time separately.
 
 The original monthly measurements used the historical warehouse before the Module 5B baseline was protected. These reproduction commands use the isolated trial warehouse.
 
 #### Historical equivalence
 
 The historical comparison requires the original pre-replacement verification, matching protected baseline and retained Iceberg snapshots.
-
-Supply the verification filename captured before the monthly replacements.
 
 ```powershell
 $before = Read-Host 'Pre-replacement verification filename'
@@ -211,11 +213,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-The diagnostic compares six tables across the three selected business months.
+The diagnostic compares six tables across three business months.
 
 It checks differences in both directions and preserves duplicate counts. The reconciliation comparison excludes `built_at` and `run_id` because these identify the processing execution.
-
-The expected result is 18 successful comparisons with zero missing or additional business records.
 
 #### Benchmark datasets
 
@@ -243,7 +243,7 @@ docker compose run --rm spark python `
     --out "/home/jovyan/data/$dataset"
 ```
 
-For the triple-volume dataset, use the extended generator only when the destination is absent.
+Generate the triple-volume dataset only when its destination is absent.
 
 ```powershell
 docker compose run --rm `
@@ -270,7 +270,7 @@ foreach ($dataset in 'dev','benchmark_0025','benchmark_0035',
 }
 ```
 
-Record the elapsed time, peak memory and termination reason for each scale.
+Record elapsed time, peak memory and the termination reason for each scale.
 
 An unsuccessful exit requires inspection of the recorded status before classifying it as memory exhaustion.
 
@@ -307,7 +307,7 @@ foreach ($dataset in 'history','history_3x') {
 }
 ```
 
-Record the workload duration, total elapsed time, peak memory and completed-stage metrics.
+Record workload duration, total elapsed time, peak memory and completed-stage metrics.
 
 #### Spark configuration comparison
 
@@ -341,11 +341,11 @@ foreach ($config in @(
 
 Compare durations only after confirming that each configuration produces the same report.
 
-#### Iceberg inspection and partition evolution
+#### Historical inspection and partition evolution
 
-These operations require the historical warehouse and its matching protected baseline.
+The following operations require the historical warehouse and its matching protected baseline.
 
-Inspect the existing table schemas, partition specifications, Finance corrections and historical tags.
+Inspect the existing schemas, partition specifications, Finance corrections and protected references.
 
 ```powershell
 docker compose exec spark spark-submit `
@@ -353,21 +353,27 @@ docker compose exec spark spark-submit `
     --inspect
 ```
 
-Run the isolated schema and partition evolution experiment.
+Run the isolated partition evolution experiment.
 
 ```powershell
 docker compose exec spark spark-submit `
     "$jobs/13_evolve_curated_tables.py" `
     --experiment
+
+if ($LASTEXITCODE -ne 0) {
+    throw 'Partition evolution experiment failed'
+}
 ```
 
-The experiment uses a separate Iceberg table and checks that the protected historical references remain unchanged.
+This experiment measures the original monthly layout, a metadata-only partition change and a physically reorganised layout.
+
+It also checks mixed partition specifications, monthly isolation, historical snapshot accessibility and row equivalence.
 
 #### Finance time travel
 
-The Finance comparison requires the existing historical warehouse, the matching local `module_5b_baseline.json` and the protected `module_5b_baseline` tags.
+The Finance comparison requires the historical warehouse, matching local baseline and protected `module_5b_baseline` tags.
 
-A fresh installation must complete the historical verification and baseline preparation described in the README before running this comparison.
+A fresh installation must complete the historical verification and baseline preparation described in the README.
 
 ```powershell
 docker compose exec spark spark-submit `
@@ -378,35 +384,49 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-Job 19 reads the protected versions of four Iceberg tables using `versionAsOf`.
+Job 19 reads protected Iceberg snapshots using `versionAsOf` for the following tables.
 
 - `fact_order_line_original`
 - `fact_order_line_corrected`
 - `finance_correction_audit`
 - `fact_promotion_performance`
 
-It selects the latest original version of each order line, matches it to the corrected version and checks that Finance changed only the permitted values.
+The comparison selects the latest original version of each order line, matches it to the corrected version and verifies the applied discounts and reasons.
 
-It then recalculates promotion sales using the same business timestamps, categories, promotion windows and cancellation rules.
+It recalculates promotion sales using the same business timestamps, categories, promotion windows and cancellation rules.
 
-Check the following results against the historical handover.
+The comparison is read-only and checks the protected references before and after execution.
 
-| Verification | Expected result |
-|---|---:|
-| Current order lines matched | 5,089,479 |
-| Finance instructions applied | 1,884 |
-| Duplicate instructions | 2 |
-| Unmatched instructions | 5 |
-| Applied discounts and reasons match | Pass |
-| Promotions verified | 74 |
-| Promotions with changed sales | 1 |
-| Historical tags and current snapshots stable | Pass |
+#### Finance schema evolution
 
-The comparison reconstructs the before-and-after figures from the protected original and corrected table versions. It does not publish changes to the curated tables.
+Run the isolated Finance evolution experiment.
+
+```powershell
+docker compose exec spark spark-submit `
+    "$jobs/13_evolve_curated_tables.py" `
+    --finance-evolution
+
+if ($LASTEXITCODE -ne 0) {
+    throw 'Finance schema evolution failed'
+}
+```
+
+The experiment creates a separate Iceberg table containing the protected corrected order lines without `finance_reason`.
+
+It then:
+
+1. Records the initial schema, snapshot, data files and financial totals.
+2. Adds `finance_reason` to the existing experimental table.
+3. Checks that the schema addition preserves the original data files.
+4. Uses `MERGE INTO` to populate reasons for eligible corrected lines.
+5. Compares every resulting row with the protected corrected orders.
+6. Verifies that financial totals and historical references remain unchanged.
+
+The measured schema addition and backfill durations exclude creation of the experimental copy and subsequent validation.
 
 #### Compression and maintenance
 
-Compare compression configurations using isolated experimental tables.
+Compare compression configurations using separate experimental tables.
 
 ```powershell
 docker compose exec spark spark-submit `
@@ -422,7 +442,7 @@ docker compose exec spark spark-submit `
 
 #### Compaction and compression read measurements
 
-Use the successful compaction record and the matching retained compression tables.
+Supply the successful compaction record and matching retained compression tables.
 
 ```powershell
 $maintenance = Read-Host 'Successful compaction evidence filename'
@@ -438,9 +458,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-The diagnostic compares query results, measures duration and input bytes, and checks that protected historical references remain unchanged.
+The diagnostic compares equivalent query results, measures runtime and input bytes, and checks historical snapshot stability.
 
-The original compaction snapshots and compression tables must still be available.
+The original compaction snapshots and compression tables must remain available.
 
 ## Results
 
@@ -460,7 +480,7 @@ The successful optimised rebuild finished 106.530 seconds inside the target. The
 
 Both executions completed publication and read-back validation.
 
-The corresponding application durations were 1,089.9 seconds and 1,259.5 seconds. The pipeline runner includes the additional submission and process-exit time.
+The corresponding application durations were 1,089.9 seconds and 1,259.5 seconds. The pipeline runner includes additional submission and process-exit time.
 
 The three monthly previews took 129.0 seconds, 171.0 seconds and 121.0 seconds respectively. Only applied replacements were used to assess the monthly target.
 
@@ -482,7 +502,9 @@ August had the smallest margin, completing one second inside the limit.
 
 All 113,236,843 source records were accounted for across the transactional and reference datasets.
 
-The curated tables serve different purposes and contain overlapping populations. Their row counts cannot be added together to calculate the source total.
+The curated tables contain overlapping populations. Their individual row counts serve different reporting and verification purposes.
+
+An independent promotion recalculation evaluated 6,147 comparable windows and matched all 74 published promotion results, with zero differences.
 
 ### Monthly replacement correctness
 
@@ -528,9 +550,9 @@ The unsuccessful durations represent time to termination.
 
 Pandas completed the smaller shared dataset faster.
 
-Spark completed both the current and triple-volume analyst reports within the supplied resource limits. Tripling the generated volume increased the measured Spark workload duration by approximately 60.8%.
+Spark completed both current and triple-volume analyst reports within the supplied resource limits. Tripling the generated volume increased the measured Spark workload duration by approximately 60.8%.
 
-The comparison establishes that local Spark can handle the tested reporting workload. It does not establish the runtime of a complete triple-volume historical rebuild.
+Local Spark supports the tested reporting workload at both scales.
 
 ### Spark UI observations
 
@@ -568,7 +590,7 @@ At current volume, the largest clickstream task read 5,315,467 records against a
 
 At triple volume, the largest task read 6,297,434 records against a median of 131,103.
 
-The clickstream stages showed substantially more uneven input distribution than the order stages. The low shuffle volumes and absence of spill suggest that uneven source reading was an important contributor to the difference in task durations.
+The clickstream stages showed substantially more uneven input distribution than the order stages. The low shuffle volumes and absence of spill suggest that uneven source reading contributed to the variation in task durations.
 
 ![Current-volume clickstream task distribution](../evidence/spark-ui/spark_1x_clickstream_task_metrics.png)
 
@@ -644,7 +666,80 @@ Clickstream processing and Iceberg publication accounted for most of the additio
 
 Both runs completed their data checks. The measurements establish runtime variability but do not isolate its underlying cause.
 
-### Schema and partition evolution
+### Finance correction time travel
+
+I used Iceberg time travel to read the protected original orders, corrected orders, Finance audit and promotion-performance snapshots.
+
+The comparison matched 5,089,479 current order lines and verified the applied correction reasons and discounts.
+
+| Verification | Result |
+|---|---:|
+| Finance instructions received | 1,891 |
+| Applied instructions | 1,884 |
+| Duplicate instructions | 2 |
+| Unmatched instructions | 5 |
+| Matched current order lines | 5,089,479 |
+| Non-cancelled order lines | 4,817,137 |
+| Promotions verified | 74 |
+| Promotions with changed sales | 1 |
+| Corrected lines contributing to FS2603A | 1,768 |
+
+All applied discounts and reasons matched the corrected order lines.
+
+| Query / stage | Before | After | Change |
+|---|---:|---:|---:|
+| Discounts across corrected lines | GHS 0.00 | GHS 347,582.51 | +GHS 347,582.51 |
+| Net sales across corrected lines | GHS 1,390,310.15 | GHS 1,042,727.64 | −GHS 347,582.51 |
+| Non-cancelled historical sales | GHS 6,008,362,151.75 | GHS 6,008,025,112.19 | −GHS 337,039.56 |
+| Promotion FS2603A | GHS 2,731,858.69 | GHS 2,394,819.13 | −GHS 337,039.56 |
+
+The adjustment across all corrected lines exceeded the adjustment to reported sales by GHS 10,542.95 because cancelled lines are excluded from reported sales.
+
+Finance's corrections reduced FS2603A sales by 12.34%. The remaining 73 promotion totals were unchanged.
+
+All recalculated corrected promotion sales matched the protected promotion report. The four historical tags and current snapshot references checked by Job 19 remained stable throughout the comparison.
+
+### Finance schema evolution
+
+The historical corrected order table already contained `finance_reason` in its first recorded schema.
+
+To reproduce Finance's changed requirement, I created an isolated Iceberg table containing all 5,089,479 protected corrected order lines without the reason column.
+
+The existing experimental table was partitioned by business month and contained 24 active data files.
+
+I added `finance_reason` using `ALTER TABLE` and populated the eligible rows using `MERGE INTO`.
+
+| Query / stage | Before | After | Change |
+|---|---:|---:|---|
+| Finance reason column | Absent | Present | Added in 0.077s |
+| Data files during schema addition | 24 | 24 | No files rewritten |
+| Data snapshot during schema addition | Original | Original | Unchanged |
+| Corrected lines with populated reasons | 0 | 1,884 | Populated in 2.924s |
+| Active data files following backfill | 24 | 24 | One replaced |
+| Order lines | 5,089,479 | 5,089,479 | 0 |
+| Net sales across all current lines | GHS 6,358,891,762.17 | GHS 6,358,891,762.17 | GHS 0.00 |
+
+Adding the column changed the table metadata without rewriting the existing data files.
+
+The subsequent merge used copy-on-write to replace the affected file.
+
+| Backfill measurement | Result |
+|---|---:|
+| Existing files retained | 23 |
+| Files removed | 1 |
+| Files added | 1 |
+| Existing files retained as a percentage | 95.83% |
+| Newly written data | 4,424,338 bytes |
+| Missing, blank or unexpected reasons | 0 |
+| Unintended financial change | GHS 0.00 |
+
+Every resulting row matched the protected corrected order table. The final column names and data types also matched.
+
+The merge populated correction reasons without applying the financial adjustments a second time.
+
+All nine historical tags, live snapshots and live metadata remained unchanged during the experiment.
+
+### Partition evolution
 
 I used an isolated Iceberg table containing 16,351,581 events from July to September 2026.
 
@@ -696,43 +791,9 @@ The latest execution demonstrated faster queries following physical reorganisati
 
 The final experimental records matched the source. The original historical snapshot remained readable.
 
-All nine protected historical tags, live snapshots and live metadata remained unchanged during the experiment.
+All nine protected historical tags, live snapshots and live metadata remained unchanged.
 
 I retained business-month partitioning in the historical tables because it supports monthly replacement and produces fewer files. Adwoa can filter by business month, date and category.
-
-### Finance corrections and time travel
-
-The historical corrected order table contained `finance_reason` from its first recorded schema.
-
-The historical verification compared corrected order lines against the applied Finance instructions.
-
-| Verification | Result |
-|---|---:|
-| Finance instructions received | 1,891 |
-| Applied instructions | 1,884 |
-| Duplicate instructions | 2 |
-| Unmatched instructions | 5 |
-| Corrected order lines | 1,884 |
-| Missing reasons | 0 |
-| Blank reasons | 0 |
-| Unexpected reasons | 0 |
-| Differences between applied corrections and corrected lines | 0 |
-
-All 1,884 corrected lines contained reasons and discount amounts matching the corresponding applied instructions.
-
-The historical handover records the following financial comparison.
-
-| Query / stage | Before | After | Change |
-|---|---:|---:|---:|
-| All corrected lines | GHS 1,390,310.15 | GHS 1,042,727.64 | −GHS 347,582.51 |
-| Non-cancelled historical sales | GHS 6,008,362,151.75 | GHS 6,008,025,112.19 | −GHS 337,039.56 |
-| Promotion FS2603A | GHS 2,731,858.69 | GHS 2,394,819.13 | −GHS 337,039.56 |
-
-The difference between the adjustment across all corrected lines and reported sales arises from excluding cancelled lines.
-
-Finance's corrections reduced reported sales for FS2603A by 12.34%. It was the only promotion whose in-window sales changed across the 74 promotions.
-
-The original order-line versions and corrected order state remain available through the protected historical references. Job 19 provides a repeatable comparison using those versions.
 
 ### Compression and file size
 
@@ -752,7 +813,7 @@ Both experimental datasets passed record comparison.
 
 Zstandard saved approximately 102.632 MiB and completed the experimental write 8.595 seconds sooner.
 
-I subsequently measured query durations and input bytes against the retained compression tables using identical queries.
+I subsequently measured query duration and input bytes against the retained compression tables using identical queries.
 
 #### Compression query runtime
 
@@ -776,11 +837,11 @@ I subsequently measured query durations and input bytes against the retained com
 | 90 days, Phones | 731,032 | 587,018 | 19.70% |
 | One day, Phones | 291,616 | 291,522 | 0.03% |
 
-Both compression layouts returned identical results across the measured queries.
+Both compression layouts returned identical results across all measured queries.
 
 The all-category query returned 450 grouped results, the 90-day Phones query returned 90 and the one-day Phones query returned one.
 
-Zstandard reduced storage and recorded lower median durations across all three retained-table comparisons. The one-day query read almost identical amounts under both configurations.
+Zstandard reduced storage and recorded lower median durations across the three retained-table comparisons. The one-day query read almost identical amounts under both configurations.
 
 The file counts differed between layouts, so the measurements reflect the combined effects of compression and file organisation.
 
@@ -801,7 +862,7 @@ I compared the retained snapshots using the same ordered promotion query. Both s
 | Worst query duration | 0.745s | 0.115s | 84.56% faster |
 | Median query input | 420,168 bytes | 6,460 bytes | 98.46% lower |
 
-The individual measured query durations were as follows.
+The individual measured durations were as follows.
 
 | Run | Before compaction | After compaction |
 |---|---:|---:|
@@ -809,11 +870,11 @@ The individual measured query durations were as follows.
 | 2 | 0.431s | 0.099s |
 | 3 | 0.312s | 0.106s |
 
-Compaction reduced the median query duration by approximately 0.325 seconds and the median reported input by 413,708 bytes.
+Compaction reduced median query duration by approximately 0.325 seconds and median reported input by 413,708 bytes.
 
 The result supports periodic compaction of frequently rewritten small tables. The absolute time saving for this report is modest, so maintenance should depend on fragmentation and query frequency.
 
-The older snapshot still references its original files. Reducing active file size therefore does not immediately release the equivalent disk space.
+The older snapshot still references its original files. Reducing active file size does not immediately release the equivalent disk space.
 
 ### Snapshot expiry and orphan cleanup
 
@@ -822,31 +883,36 @@ The older snapshot still references its original files. Reducing active file siz
 | Experimental snapshot expiry | 3 snapshots | 2 snapshots | 956 data bytes reclaimed in 10.515s |
 | Experimental orphan cleanup | 1 confirmed orphan | 0 remaining | 940 bytes reclaimed in 2.900s |
 
-The maintenance experiment removed an unprotected intermediate snapshot and a confirmed orphan file from disposable experimental tables.
+The maintenance experiment removed an unprotected intermediate snapshot and a confirmed orphan file from a disposable experimental table.
 
 The tagged original and current versions remained readable and matched their expected contents.
 
 ### Historical protection during measurement
 
-The retained-layout diagnostic completed both the compaction and compression comparisons successfully.
-
-| Check | Result |
+| Verification | Result |
 |---|---|
-| Promotion report equivalence | Passed |
+| Monthly equivalence comparisons | 18 of 18 passed |
+| Independent promotion recalculation | 74 matched, zero differences |
+| Finance discounts and reasons | Matched |
+| Finance evolution row comparison | Passed |
+| Finance evolution financial change | GHS 0.00 |
+| Partition evolution row comparison | Passed |
+| Original experimental snapshot accessibility | Passed |
+| Compaction query equivalence | Passed |
 | Compression query equivalence | Passed |
-| Historical tags verified | 9 |
-| Live historical snapshots unchanged | Passed |
-| Experimental compression snapshots unchanged | Passed |
+| Protected historical tags verified during evolution | 9 |
+| Live historical snapshots and metadata stable during evolution | Passed |
 
-These measurements preserved the historical references required by Module 5B.
+The experiments preserved the historical references required by Module 5B.
 
 ## Caveats
 
 - **Rebuild consistency.** The optimised rebuild completed within 20 minutes on 18 December. A subsequent execution exceeded the target. More observations are needed before promising consistent completion within the deadline.
-- **Monthly headroom.** August finished one second inside the target. The recorded monthly measurements exclude external submission overhead and separate manifest preparation.
+- **Monthly headroom.** August finished one second inside the target. Monthly measurements exclude external submission overhead and separate manifest preparation.
 - **Capacity.** The triple-volume measurement covered the analyst report. Full rebuilding and monthly replacement were measured at current volume.
 - **Resource allocation.** Spark received twice the CPU allocation and three times the container memory of Pandas. The comparison reflects the supplied operating environments.
 - **Measurement variability.** The available samples support observed comparisons but are insufficient for reliable p95 estimates.
 - **Cache state.** The operating system may retain previously accessed files between executions.
-- **Partition coverage.** The evolution experiment covered three months. The partition input-byte measurements and latest query timings came from separate executions.
+- **Evolution scope.** The Finance and partition evolution experiments used isolated Iceberg tables populated from protected history. The existing Module 5B references were preserved.
+- **Partition coverage.** The partition experiment covered three months. The query input measurements and latest execution timings came from separate runs.
 - **Interpretation.** Stored file size, container memory, Spark input counters and physical disk traffic measure different aspects of performance.
